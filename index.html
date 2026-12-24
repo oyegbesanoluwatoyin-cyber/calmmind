@@ -526,5 +526,59 @@ $('non').onchange=async()=>{
  data.on=$('non').checked;save();
 };
 </script>
+  <style>
+body,#gate,#com,#fr,#chat,#prof,#nbox{background:#000!important;color:#f2f2f2}
+#com,#fr,#prof,#nbox,#chat{padding-bottom:100px!important}
+main{padding-bottom:100px}
+.card{background:#121212!important;border:1px solid #262626;color:#f2f2f2}
+input,textarea,select{background:#1c1c1c!important;color:#fff!important;border:1px solid #333!important;border-radius:10px;padding:10px}
+button,.btn[onclick^="addMood"]{background:#1c1c1c!important;color:#fff!important;border:1px solid #333;border-radius:10px;padding:8px 10px}
+.btn{background:#0a84ff!important}
+.sos{background:#3a1212!important;color:#ffb4ab!important}
+#row,#nopen,#cclose{display:none!important}
+#com.home #ctext,#com.home #csend,#com.home label{display:none}
+#bar{position:fixed;bottom:0;left:0;right:0;z-index:15;display:flex;background:#000;border-top:1px solid #262626}
+#bar button{flex:1;border:0;background:#000!important;font-size:11px;padding:10px 0}
+</style>
+<div id="bar"></div>
+<script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const $=id=>document.getElementById(id);
+const closeAll=()=>['cclose','cback','fclose','pclose','nclose'].forEach(i=>$(i)?.click());
+function feed(home){
+ closeAll();$('copen').click();
+ $('com').classList.toggle('home',home);
+ $('com').querySelector('h2').textContent=home?'Calm Mind':'New post';
+}
+const items={
+ '🏠<br>Home':()=>feed(true),
+ '🔍<br>Search':()=>{closeAll();$('fopen').click()},
+ '➕<br>Post':()=>feed(false),
+ '🌿<br>Calm':closeAll,
+ '🔔<br>Activity':()=>{closeAll();$('nopen').click()},
+ '👤<br>Profile':()=>{closeAll();$('prof').appendChild($('out'));$('popen').click()}
+};
+Object.entries(items).forEach(([label,fn])=>{
+ const b=document.createElement('button');b.innerHTML=label;b.onclick=fn;$('bar').appendChild(b);
+});
+new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(card=>{
+ if(card.className!=='card')return;
+ const r=document.createElement('button');r.textContent='🔁 Repost';
+ r.onclick=async()=>{
+  if(!confirm('Repost this to the feed?'))return;
+  r.disabled=true;
+  const text=('🔁 From '+card.querySelector('b').textContent+': '+card.querySelector('p').textContent).slice(0,1000);
+  try{
+   await addDoc(collection(db,'posts'),{uid:auth.currentUser.uid,name:auth.currentUser.displayName||'Member',text,at:serverTimestamp()});
+   r.textContent='Reposted ✓';
+  }catch(e){r.disabled=false;alert(e.code)}
+ };
+ card.insertBefore(r,card.querySelector('div'));
+}))).observe($('feed'),{childList:true});
+onAuthStateChanged(auth,u=>{if(u)feed(true)});
+</script>
 </body>
 </html>
