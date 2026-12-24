@@ -962,5 +962,20 @@ const dock=$('dock');dock.textContent='';
  b.onclick=()=>{fn();[...dock.children].forEach(x=>x.classList.toggle('on',x===b))};
 });
 </script>
+ <div id="help" style="display:none;position:fixed;inset:0;z-index:40;background:#1a1a1a;color:#fff;overflow:auto;padding:30px 20px">
+<h2>You don’t have to face this alone</h2>
+<p>If you are in immediate danger, call 112 now. Tap a number to call.</p>
+<a href="tel:112">📞 Emergency: 112</a>
+<a href="tel:08008002000">📞 Safe Place Nigeria: 0800 800 2000</a>
+<a href="tel:08000787746">📞 SURPIN: 0800 078 7746</a>
+<p>If a line doesn’t answer, try the next one. Outside Nigeria, call your local emergency number.</p>
+<button onclick="document.getElementById('help').style.display='none'">Close</button>
+</div>
+<style>
+#help a{display:block;margin:10px 0;padding:16px;border-radius:12px;background:#3d1f1f;color:#ffb4ab;font-weight:600;text-decoration:none}
+</style>
+<script>
+document.querySelector('.sos').onclick=()=>document.getElementById('help').style.display='block';
+</script> 
 </body>
 </html>
