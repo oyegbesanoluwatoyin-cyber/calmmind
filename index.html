@@ -136,6 +136,7 @@ const cards=new Map();
 function build(id,p){
  const card=document.createElement('div');card.className='card';
  make('b',p.name,card);make('p',p.text,card);
+   if(p.name!=='Anonymous')card.dataset.uid=p.uid;
  const like=make('button','🤍 0',card),mine=p.uid===auth.currentUser.uid;
  const act=make('button',mine?'Delete':'Report',card);
  act.onclick=()=>mine?deleteDoc(doc(db,'posts',id)).catch(fail):report(act,id,p.text);
@@ -976,6 +977,49 @@ const dock=$('dock');dock.textContent='';
 </style>
 <script>
 document.querySelector('.sos').onclick=()=>document.getElementById('help').style.display='block';
+</script> 
+ <style>
+.tick{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:#000;color:#fff;border:1px solid #fff;text-align:center;font-size:11px;margin-left:5px}
+</style>
+<script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,doc,getDocs,deleteDoc,getCountFromServer} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const $=id=>document.getElementById(id);
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
+let founders=[],open,box;
+function ticks(){
+ $('feed').querySelectorAll('.card[data-uid]>b').forEach(b=>{
+  if(founders.includes(b.parentNode.dataset.uid)&&!b.querySelector('.tick'))el('span','✓',b).className='tick';
+ });
+}
+new MutationObserver(ticks).observe($('feed'),{childList:true,subtree:true});
+async function dashboard(){
+ box.textContent='Loading…';
+ const [u,p,r]=await Promise.all([getCountFromServer(collection(db,'users')),getCountFromServer(collection(db,'posts')),getDocs(collection(db,'reports'))]);
+ box.textContent='';
+ el('p','Profiles: '+u.data().count+' · Posts: '+p.data().count+' · Reports: '+r.size,box);
+ r.forEach(d=>{
+  const x=d.data(),c=el('div','',box);c.className='card';
+  el('p',x.text,c);
+  if(!/^(Chat|Comment): /.test(x.text))el('button','Delete post',c).onclick=async()=>{
+   if(!confirm('Delete this post?'))return;
+   await deleteDoc(doc(db,'posts',x.postId));await deleteDoc(d.ref);dashboard();
+  };
+  el('button','Dismiss',c).onclick=()=>deleteDoc(d.ref).then(dashboard);
+ });
+}
+onAuthStateChanged(auth,async user=>{
+ open?.remove();box?.remove();founders=[];
+ if(!user)return;
+ const a=await getDocs(collection(db,'admins'));
+ founders=a.docs.map(d=>d.id);ticks();
+ if(!founders.includes(user.uid))return;
+ open=el('button','✓ Founder dashboard',$('prof'));
+ box=el('div','',$('prof'));
+ open.onclick=()=>dashboard().catch(e=>box.textContent=e.code);
+});
 </script> 
 </body>
 </html>
