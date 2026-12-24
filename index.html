@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calm Mind</title>
- <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="manifest.json">
 <style>
 body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#e6f0ff,#eefaf6);min-height:100vh;color:#1f2a44}
 main{padding:64px 18px 100px;max-width:520px;margin:auto}
@@ -1022,9 +1022,6 @@ onAuthStateChanged(auth,async user=>{
  open.onclick=()=>dashboard().catch(e=>box.textContent=e.code);
 });
 </script> 
- }catch(e){alert(e.code)}
-});
-</script>
   <style>
 .tick{display:none!important}
 b.founder::after{content:'✓';display:inline-block;width:20px;height:20px;line-height:20px;margin-left:6px;border-radius:50%;background:#000;color:#fff;border:2px solid #fff;text-align:center;font-size:13px;font-weight:900;vertical-align:middle}
