@@ -1046,5 +1046,66 @@ onAuthStateChanged(auth,async u=>{
  mark();
 });
 </script>
+<script>
+(()=>{
+const gate=document.getElementById('gate');
+const msg=document.getElementById('msg');
+const box=document.createElement('label');
+box.textContent='Date of birth (for sign up). You must be 18 or older.';
+box.style.cssText='display:block;margin:8px 0';
+const dob=document.createElement('input');
+dob.type='date';
+dob.style.cssText='display:block;width:100%;margin-top:6px';
+box.appendChild(dob);
+gate.insertBefore(box,document.getElementById('up'));
+gate.addEventListener('click',e=>{
+ if(e.target.id!=='up')return;
+ let why='';
+ if(localStorage.getItem('under18'))why='Calm Mind is for adults aged 18 and older.';
+ else if(!dob.value)why='Enter your date of birth.';
+ else{
+  const [y,m,d]=dob.value.split('-').map(Number);
+  if(new Date(y+18,m-1,d)>new Date()){
+   localStorage.setItem('under18','1');
+   why='Calm Mind is for adults aged 18 and older. Please talk to an adult you trust. If you are in danger, call 112.';
+  }
+ }
+ if(why){e.stopPropagation();msg.textContent=why}
+},true);
+})();
+</script>  
+  <div id="menu" style="display:none;position:fixed;inset:0;z-index:40;background:#1a1a1a;color:#f2f2f2;overflow:auto;padding:24px 20px">
+<button onclick="document.getElementById('menu').style.display='none'">← Close</button>
+<h2>Menu</h2>
+<details><summary>Privacy Policy</summary>
+<p>Last updated: 24 December 2026. Calm Mind is run by Oyegbesan Oluwatoyin.</p>
+<p><b>What we store online:</b> your email, username, profile, social handles, posts, comments, likes, friends, chat messages, voice notes, reports and online status. Google Firebase handles this for us.</p>
+<p><b>What stays in your browser:</b> mood, journal, goals and notification settings.</p>
+<p><b>Who can see it:</b> signed-in users can see profiles, posts and comments. Social handles and chats are for friends. The founder reviews reports and, as database owner, can technically access stored data, including chats.</p>
+<p><b>Other services:</b> text you choose to translate is sent to MyMemory. The app’s pages and files are delivered by services such as GitHub and jsDelivr, which receive technical data like your IP address.</p>
+<p><b>Why:</b> to run the app and keep people safe. We do not sell your data.</p>
+<p><b>Age:</b> Calm Mind is only for people aged 18 and older. We check your date of birth at sign-up and do not store it. We remove accounts of users found to be under 18.</p>
+<p><b>Your choices:</b> to see, correct or delete your data or account, email oyegbesanoluwatoyin1@gmail.com.</p>
+</details>
+<details><summary>Community rules</summary>
+<p>Be kind. Do not bully, shame or share other people’s private information. Do not encourage harm. Report anything unsafe.</p>
+</details>
+<details><summary>About</summary>
+<p>Calm Mind offers support from peers. It is not medical care and does not replace a professional. In an emergency call 112.</p>
+</details>
+</div>
+<style>#menu summary{padding:16px 0;font-weight:600;border-bottom:1px solid #333}</style>
+<script>
+(()=>{
+const open=()=>document.getElementById('menu').style.display='block';
+const make=(text,parent)=>{const b=document.createElement('button');b.textContent=text;b.onclick=open;parent.appendChild(b);return b};
+const hd=document.getElementById('hd');
+const m=make('☰',hd);
+hd.insertBefore(m,document.getElementById('hbell'));
+m.style.margin='0 0 0 auto';
+document.getElementById('hbell').style.margin='0';
+make('Read our Privacy Policy',document.getElementById('gate')).style.cssText='display:block;margin-top:12px';
+})();
+</script>
 </body>
 </html>
