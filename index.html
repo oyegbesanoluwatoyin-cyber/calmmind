@@ -526,59 +526,269 @@ $('non').onchange=async()=>{
  data.on=$('non').checked;save();
 };
 </script>
-  <style>
-body,#gate,#com,#fr,#chat,#prof,#nbox{background:#000!important;color:#f2f2f2}
-#com,#fr,#prof,#nbox,#chat{padding-bottom:100px!important}
-main{padding-bottom:100px}
-.card{background:#121212!important;border:1px solid #262626;color:#f2f2f2}
-input,textarea,select{background:#1c1c1c!important;color:#fff!important;border:1px solid #333!important;border-radius:10px;padding:10px}
-button,.btn[onclick^="addMood"]{background:#1c1c1c!important;color:#fff!important;border:1px solid #333;border-radius:10px;padding:8px 10px}
-.btn{background:#0a84ff!important}
-.sos{background:#3a1212!important;color:#ffb4ab!important}
-#row,#nopen,#cclose{display:none!important}
-#com.home #ctext,#com.home #csend,#com.home label{display:none}
-#bar{position:fixed;bottom:0;left:0;right:0;z-index:15;display:flex;background:#000;border-top:1px solid #262626}
-#bar button{flex:1;border:0;background:#000!important;font-size:11px;padding:10px 0}
+  <div id="brand"><span>🌿</span> Calm mind</div>
+<style>
+:root{color-scheme:dark}
+#brand{position:fixed;top:0;left:0;right:0;height:54px;z-index:29;display:flex;align-items:center;gap:8px;padding:0 16px;background:#1f1f1e;font-weight:600;font-size:17px;color:#f1f0ea}
+#brand span{width:30px;height:30px;border-radius:50%;background:#123f38;display:flex;align-items:center;justify-content:center}
+body,#gate,#com,#fr,#chat,#prof,#nbox{background:#1f1f1e!important;color:#f1f0ea!important}
+.sos{top:58px!important;background:#4a1f1f!important;color:#ffb4ab!important;border-color:#7a3333!important}
+#top{padding-top:112px!important}
+#gate,#com,#fr,#chat,#prof,#nbox{padding-top:114px!important}
+#top nav{border-color:#3a3a37!important}
+nav button{color:#a8a79f!important}
+#top nav button.on{color:#6ea8fe!important;border-bottom-color:#6ea8fe!important}
+#row button,.card,.moods button,button:not(.sos):not(#nav button){background:#2a2a28!important;color:#f1f0ea!important;border:1px solid #3a3a37!important;border-radius:10px}
+.btn{padding:12px 16px}
+.moods button.sel{border:2px solid #6ea8fe!important}
+input,textarea,select{background:#2a2a28!important;color:#f1f0ea!important;border:1px solid #4a4a46!important;border-radius:10px}
+.muted{color:#a8a79f!important}
+#circle{background:#1d3557!important}
+#feed .card{border-radius:14px!important}
+#feed .card>b::before{content:attr(data-i);display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#1d3557;color:#9cc2ff;font-size:12px;margin-right:8px}
 </style>
-<div id="bar"></div>
+<script>
+new MutationObserver(()=>document.querySelectorAll('#feed .card>b').forEach(b=>b.dataset.i=b.textContent.slice(0,2).toUpperCase())).observe(document.getElementById('feed'),{childList:true});
+</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<div id="hd"><i class="ti ti-leaf"></i><b>Calm mind</b><button id="hbell"><i class="ti ti-bell"></i></button></div>
+<div id="dock"></div>
+<style>
+:root{color-scheme:dark}
+body,#gate,#com,#fr,#chat,#prof,#nbox{background:#1a1a1a!important;color:#f2f2f2!important}
+#top,#brand,#bar,#nav,#out,#copen,#fopen,#popen,#nopen,#cclose{display:none!important}
+main{padding:68px 16px 100px!important}
+#gate,#com,#fr,#chat,#prof,#nbox{padding:72px 16px 100px!important}
+#hd{position:fixed;top:0;left:0;right:0;height:58px;z-index:29;background:#1a1a1a;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:17px}
+#hd>i{background:#0f2b26;color:#2ec4a0;border-radius:50%;padding:8px}
+#hd button{margin:0 50px 0 auto;width:40px;height:40px}
+.sos{top:9px!important;left:auto!important;right:12px!important;margin:0!important;width:40px;height:40px;padding:0!important;border-radius:50%!important;font-size:0!important;background:#3d1f1f!important;border:0!important;z-index:30!important}
+.sos::after{content:'📞';font-size:17px}
+#dock{position:fixed;bottom:0;left:0;right:0;z-index:15;display:flex;background:#222;border-top:1px solid #333}
+#dock button{flex:1;background:none!important;border:0!important;color:#999!important;font-size:11px;padding:9px 0}
+#dock button.on{color:#6ea8fe!important}
+#dock i{display:block;font-size:21px}
+.card{background:#1f1f1f!important;border:1px solid #333!important;border-radius:14px!important;box-shadow:none!important;color:#f2f2f2}
+button:not(.sos){background:#1f1f1f!important;color:#f2f2f2!important;border:1px solid #444!important;border-radius:10px;padding:8px 12px}
+input,textarea,select{background:#222!important;color:#fff!important;border:1px solid #3a3a3a!important;border-radius:10px;padding:12px;box-sizing:border-box}
+.g2{display:flex;gap:8px}.g2>*{flex:1;text-align:center}
+.faces{display:flex;justify-content:space-between}
+.faces button{border:0!important;font-size:26px;padding:4px!important}
+#feed .card>b::before{content:attr(data-i);display:inline-block;width:38px;line-height:38px;text-align:center;border-radius:50%;background:#26233d;color:#a99cf0;font-size:12px;margin-right:10px}
+#feed .card>button{border:0!important}
+#people{display:flex;gap:10px;overflow-x:auto}
+#people .card{min-width:140px}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const quotes={Quote:'This too shall pass. Breathe, and take the next right step.',Bible:'Come to me, all you who labor and are heavily burdened, and I will give you rest. (Matthew 11:28, WEB)',Quran:'Indeed, with hardship comes ease. (94:6)'};
+window.me='friend';
+window.go=t=>{['cclose','cback','fclose','pclose','nclose'].forEach(i=>$(i)?.click());tab=t;render()};
+window.openIt=id=>{go(5);$(id)?.click();mark(id==='copen'?3:id==='popen'?4:0)};
+window.quick=e=>{const m=get('moods');m.push({e,d:new Date().toLocaleString()});set('moods',m);alert('Mood saved')};
+const home=()=>`<h3>Hello, ${me.replace(/</g,'&lt;')}</h3><div class="card">${Object.keys(quotes).map(k=>`<button onclick="document.getElementById('q').textContent=quotes['${k}']">${k}</button> `).join('')}<p id="q">${quotes.Quote}</p></div>
+<div class="card"><b>Quick mood check</b><div class="faces">${['😔','😕','😐','🙂','😄'].map(e=>`<button onclick="quick('${e}')">${e}</button>`).join('')}</div></div>
+<div class="g2"><div class="card" onclick="go(1)"><i class="ti ti-wind"></i><br>Breathe</div><div class="card" onclick="go(2)"><i class="ti ti-notebook"></i><br>Journal</div></div>
+<div class="g2"><div class="card" onclick="go(4)">🎯<br>Goals</div><div class="card" onclick="openIt('fopen')">💬<br>Friends & chat</div></div>
+<div class="card" onclick="go(3)"><b>Coping tips</b><p>Panic · Stress · Anxiety · Sleep</p></div>`;
+window.quotes=quotes;
+const old=render;
+render=()=>{
+ if(tab===5){clearInterval(timer);clearTimeout(timer);app.innerHTML=home()}else old();
+ mark({5:0,0:1,1:2}[tab]);
+};
+const items=[['home','Home',()=>go(5)],['chart-line','Mood',()=>go(0)],['wind','Breathe',()=>go(1)],['users','Community',()=>openIt('copen')],['user','Profile',()=>openIt('popen')]];
+items.forEach(([i,t,f])=>{const b=document.createElement('button');b.innerHTML=`<i class="ti ti-${i}"></i>${t}`;b.onclick=f;$('dock').appendChild(b)});
+function mark(n){[...$('dock').children].forEach((b,i)=>b.classList.toggle('on',i===n))}
+$('hbell').onclick=()=>openIt('nopen');
+go(5);
+})();
+</script>
 <script type="module">
 import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import {getFirestore,collection,getDocs,query,limit} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 const auth=getAuth(getApp()),db=getFirestore(getApp());
 const $=id=>document.getElementById(id);
-const closeAll=()=>['cclose','cback','fclose','pclose','nclose'].forEach(i=>$(i)?.click());
-function feed(home){
- closeAll();$('copen').click();
- $('com').classList.toggle('home',home);
- $('com').querySelector('h2').textContent=home?'Calm Mind':'New post';
-}
-const items={
- '🏠<br>Home':()=>feed(true),
- '🔍<br>Search':()=>{closeAll();$('fopen').click()},
- '➕<br>Post':()=>feed(false),
- '🌿<br>Calm':closeAll,
- '🔔<br>Activity':()=>{closeAll();$('nopen').click()},
- '👤<br>Profile':()=>{closeAll();$('prof').appendChild($('out'));$('popen').click()}
-};
-Object.entries(items).forEach(([label,fn])=>{
- const b=document.createElement('button');b.innerHTML=label;b.onclick=fn;$('bar').appendChild(b);
+const make=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
+$('com').querySelector('h2').textContent='Discover';
+const h=make('h3','People to connect with',$('com')),row=make('div','',$('com'));
+row.id='people';
+$('com').insertBefore(h,$('feed'));$('com').insertBefore(row,$('feed'));
+const out=make('button','Log out',$('prof'));
+out.onclick=()=>{$('pclose').click();$('out').click()};
+$('copen').addEventListener('click',async()=>{
+ const s=await getDocs(query(collection(db,'users'),limit(10)));
+ row.textContent='';
+ s.forEach(d=>{
+  if(d.id===auth.currentUser.uid)return;
+  const p=d.data(),c=make('div','',row);c.className='card';
+  make('h3',p.emoji,c);make('b',p.name||p.username,c);make('p',p.bio,c);
+  make('button','Connect',c).onclick=()=>{openIt('fopen');$('fname').value=p.username;$('ffind').click()};
+ });
 });
-new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(card=>{
+new MutationObserver(()=>$('feed').querySelectorAll(':scope>.card>b').forEach(b=>b.dataset.i=b.textContent.slice(0,2).toUpperCase())).observe($('feed'),{childList:true});
+onAuthStateChanged(auth,u=>{if(u){window.me=u.displayName||'friend';go(5)}});
+</script>
+ <style>
+.me{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.me .grow{flex:1}
+.av{width:48px;height:48px;border-radius:50%;background:#0f2b26;color:#2ec4a0;display:flex;align-items:center;justify-content:center;flex:none}
+.chips button{border-radius:99px!important;margin-right:6px}
+.chips button.on{background:#1b2c44!important;color:#6ea8fe!important}
+#say{font-family:Georgia,serif;font-size:17px;line-height:1.6}
+.grey{color:#999;font-size:13px}
+</style>
+<script>
+(()=>{
+const lines={
+ Motivational:['Small steps still move you forward.','You have survived every hard day so far.','Rest is part of healing.'],
+ Bible:['Come to me, all you who labor and are heavily burdened, and I will give you rest. (Matthew 11:28)','Yahweh is near to those who have a broken heart. (Psalm 34:18)'],
+ Quran:['Indeed, with hardship comes ease. (94:6)','In the remembrance of Allah do hearts find rest. (13:28)']
+};
+const day=Math.floor(Date.now()/864e5);
+const today=k=>lines[k][day%lines[k].length];
+const safe=t=>String(t).replace(/</g,'&lt;');
+window.inspire=(b,k)=>{
+ document.getElementById('say').textContent=today(k);
+ b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+};
+function streak(){
+ const d=get('breathDays');let n=0,t=new Date();
+ if(!d.includes(t.toDateString()))t.setDate(t.getDate()-1);
+ while(d.includes(t.toDateString())){n++;t.setDate(t.getDate()-1)}
+ return n;
+}
+app.addEventListener('click',e=>{
+ if(tab!==1||!e.target.closest('button')||e.target.textContent==='Stop')return;
+ const d=get('breathDays'),t=new Date().toDateString();
+ if(!d.includes(t)){d.push(t);set('breathDays',d)}
+});
+const before=render;
+render=()=>{
+ before();
+ if(tab!==5)return;
+ const name=window.me||'friend',m=get('moods').slice(-1)[0];
+ const mood=m&&new Date(m.d).toDateString()===new Date().toDateString()?m.e:'Not yet';
+ app.innerHTML=`<div class="me"><div class="av">${safe(name.slice(0,2).toUpperCase())}</div><div class="grow"><b>${safe(name)}</b><br><span class="grey">@${safe(name)}</span></div><button onclick="openIt('fopen')">🔍</button></div>
+<div class="card"><p class="grey">☀️ Daily inspiration</p><div class="chips">${Object.keys(lines).map((k,i)=>`<button class="${i?'':'on'}" onclick="inspire(this,'${k}')">${k}</button>`).join('')}</div><p id="say">${today('Motivational')}</p></div>
+<div class="g2"><div class="card" onclick="go(0)"><span class="grey">Today's mood</span><h2>${mood}</h2></div><div class="card" onclick="go(1)"><span class="grey">Breathing streak</span><h2>${streak()} days</h2></div></div>
+<div class="card"><p class="grey">People you may know</p><button onclick="openIt('copen')">See people</button></div>
+<div class="g2"><div class="card" onclick="go(2)">📓<br>Journal</div><div class="card" onclick="go(3)">🔍<br>Coping</div><div class="card" onclick="go(4)">🎯<br>Goals</div></div>
+<div class="card" onclick="openIt('fopen')">💬 Friends & chat</div>`;
+};
+new MutationObserver(list=>list.forEach(x=>x.addedNodes.forEach(card=>{
  if(card.className!=='card')return;
- const r=document.createElement('button');r.textContent='🔁 Repost';
- r.onclick=async()=>{
-  if(!confirm('Repost this to the feed?'))return;
-  r.disabled=true;
-  const text=('🔁 From '+card.querySelector('b').textContent+': '+card.querySelector('p').textContent).slice(0,1000);
+ const b=document.createElement('button');b.textContent='↗ Share';
+ b.onclick=async()=>{
+  const text=card.querySelector('p').textContent+'\n'+location.origin+location.pathname;
+  if(!confirm('Share this post outside Calm Mind?'))return;
   try{
-   await addDoc(collection(db,'posts'),{uid:auth.currentUser.uid,name:auth.currentUser.displayName||'Member',text,at:serverTimestamp()});
-   r.textContent='Reposted ✓';
-  }catch(e){r.disabled=false;alert(e.code)}
+   if(navigator.share)await navigator.share({text});
+   else{await navigator.clipboard.writeText(text);alert('Copied')}
+  }catch(e){}
  };
- card.insertBefore(r,card.querySelector('div'));
-}))).observe($('feed'),{childList:true});
-onAuthStateChanged(auth,u=>{if(u)feed(true)});
+ card.insertBefore(b,card.querySelector('div'));
+}))).observe(document.getElementById('feed'),{childList:true});
+render();
+})();
+</script> 
+  <style>
+#prof>h2,#pav,#puser,#chead{display:none}
+.round{width:56px;height:56px;border-radius:50%;background:#9fe1cb;color:#085041;display:flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+.line{display:flex;align-items:center;gap:12px}
+.line .grow{flex:1}
+.soft{color:#999;font-size:13px}
+#chat{padding-bottom:170px!important}
+#msgs .card.bub{width:fit-content;max-width:80%;padding:9px 14px;margin:8px 0}
+#msgs .card.mine{margin-left:auto;background:#1b2c44!important;color:#8fc0ff}
+#comp{position:fixed;left:0;right:0;bottom:60px;display:flex;gap:8px;padding:10px;background:#1a1a1a;border-top:1px solid #333}
+#comp textarea{flex:1;min-width:0;margin:0}
+#comp button{border-radius:99px!important;font-size:12px}
+</style>
+<script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text,parent)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.appendChild(e);return e};
+const nets=['Instagram','TikTok','X','WhatsApp'];
+
+const view=el('div','card','',$('prof'));
+$('prof').insertBefore(view,$('pav'));
+const edit=el('div','','',$('prof'));edit.style.display='none';
+['pemoji','pname','pbio'].forEach(i=>edit.appendChild($(i)));
+const inputs=nets.map(n=>{const i=el('input','','',edit);i.placeholder=n+' (friends only)';return i});
+edit.append($('psave'),$('pmsg'));
+$('prof').insertBefore(edit,view.nextSibling);
+
+let me={},soc={},stops=[];
+function draw(){
+ const u=auth.currentUser;if(!u)return;
+ const name=me.name||u.displayName||'Member';
+ view.textContent='';
+ const top=el('div','line','',view);
+ el('div','round',name.slice(0,2).toUpperCase(),top);
+ const who=el('div','grow','',top);
+ el('b','',name,who);
+ el('div','soft','@'+(u.displayName||'member')+' · Member since '+new Date(u.metadata.creationTime).toLocaleDateString('en',{month:'short',year:'numeric'}),who);
+ el('button','','↗',top).onclick=()=>{
+  const text='Find me on Calm Mind: @'+u.displayName+' '+location.origin+location.pathname;
+  navigator.share?navigator.share({text}).catch(()=>{}):navigator.clipboard.writeText(text).then(()=>alert('Copied'));
+ };
+ el('p','',me.bio||'No bio yet',view);
+ el('p','soft','Social handles (friends only)',view);
+ nets.forEach(n=>{if(soc[n]){const r=el('div','line','',view);el('span','grow',n,r);el('span','soft',soc[n],r)}});
+ el('button','','✎ Edit profile',view).onclick=()=>{
+  edit.style.display='block';
+  inputs.forEach((i,k)=>i.value=soc[nets[k]]||'');
+ };
+}
+$('psave').addEventListener('click',()=>{
+ const data={};nets.forEach((n,k)=>data[n]=inputs[k].value.trim());
+ setDoc(doc(db,'socials',auth.currentUser.uid),data).then(()=>edit.style.display='none').catch(e=>alert(e.code));
+});
+onAuthStateChanged(auth,u=>{
+ stops.forEach(s=>s());stops=[];me={};soc={};edit.style.display='none';
+ if(!u)return;
+ stops=[onSnapshot(doc(db,'users',u.uid),s=>{me=s.data()||{};draw()}),
+  onSnapshot(doc(db,'socials',u.uid),s=>{soc=s.data()||{};draw()},()=>{})];
+});
+
+const head=el('div','line','',$('chat'));
+$('chat').prepend(head);
+head.appendChild($('cback'));$('cback').textContent='←';
+const pic=el('div','round','',head),info=el('div','grow','',head);
+const title=el('b','','',info),state=el('div','soft','',info);
+el('button','','📞',head).onclick=()=>alert('Voice calls are not ready yet');
+let fid,stop;
+new MutationObserver(()=>{
+ const name=$('chead').textContent.slice(1);
+ fid=$('chat').dataset.id.split('_').find(x=>x!==auth.currentUser.uid);
+ title.textContent=name;pic.textContent=name.slice(0,2).toUpperCase();state.textContent='';
+ if(stop)stop();
+ stop=onSnapshot(doc(db,'status',fid),s=>{
+  const d=s.data();
+  state.textContent=d&&d.online&&d.at&&Date.now()-d.at.toMillis()<150000?'online':'offline';
+ },()=>{});
+}).observe($('chead'),{childList:true});
+info.onclick=async()=>{
+ try{
+  const d=(await getDoc(doc(db,'socials',fid))).data()||{};
+  alert(nets.filter(n=>d[n]).map(n=>n+': '+d[n]).join('\n')||'No social handles added');
+ }catch(e){alert('Friends only')}
+};
+
+const comp=el('div','','',$('chat'));comp.id='comp';
+const mic=[...$('chat').querySelectorAll(':scope>button')].find(b=>b.textContent.startsWith('🎤'));
+comp.append($('mtext'),$('msend'));if(mic)comp.appendChild(mic);
+new MutationObserver(()=>$('msgs').querySelectorAll('.card:not(.bub)').forEach(row=>{
+ const t=row.firstChild,mine=t.textContent.startsWith('You: ');
+ t.textContent=t.textContent.slice(t.textContent.indexOf(': ')+2);
+ row.classList.add('bub');if(mine)row.classList.add('mine');
+})).observe($('msgs'),{childList:true});
 </script>
 </body>
 </html>
