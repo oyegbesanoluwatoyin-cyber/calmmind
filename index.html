@@ -136,7 +136,7 @@ const cards=new Map();
 function build(id,p){
  const card=document.createElement('div');card.className='card';
  make('b',p.name,card);make('p',p.text,card);
-   if(p.name!=='Anonymous')card.dataset.uid=p.uid;
+    if(p.name!=='Anonymous')card.dataset.uid=p.uid;
  const like=make('button','🤍 0',card),mine=p.uid===auth.currentUser.uid;
  const act=make('button',mine?'Delete':'Report',card);
  act.onclick=()=>mine?deleteDoc(doc(db,'posts',id)).catch(fail):report(act,id,p.text);
@@ -1021,5 +1021,30 @@ onAuthStateChanged(auth,async user=>{
  open.onclick=()=>dashboard().catch(e=>box.textContent=e.code);
 });
 </script> 
+ }catch(e){alert(e.code)}
+});
+</script>
+  <style>
+.tick{display:none!important}
+b.founder::after{content:'✓';display:inline-block;width:20px;height:20px;line-height:20px;margin-left:6px;border-radius:50%;background:#000;color:#fff;border:2px solid #fff;text-align:center;font-size:13px;font-weight:900;vertical-align:middle}
+</style>
+<script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+let founders=[];
+function mark(){
+ const me=founders.includes(auth.currentUser?.uid);
+ document.querySelectorAll('#feed .card[data-uid]>b').forEach(b=>b.classList.toggle('founder',founders.includes(b.parentNode.dataset.uid)));
+ document.querySelectorAll('main .me .grow>b,#prof .card .grow>b').forEach(b=>b.classList.toggle('founder',me));
+}
+const watch=new MutationObserver(mark);
+['feed','app','prof'].forEach(id=>watch.observe(document.getElementById(id),{childList:true,subtree:true}));
+onAuthStateChanged(auth,async u=>{
+ founders=u?(await getDocs(collection(db,'admins'))).docs.map(d=>d.id):[];
+ mark();
+});
+</script>
 </body>
 </html>
