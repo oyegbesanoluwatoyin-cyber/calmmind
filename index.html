@@ -456,5 +456,75 @@ h2{font-size:16px;font-weight:600}
  addEventListener('load',place);
 })();
 </script>
+  <button id="nopen" style="position:fixed;bottom:12px;right:12px;z-index:4;padding:12px;border-radius:20px">🔔 0</button>
+<div id="nbox" style="display:none;position:fixed;inset:0;z-index:12;background:#eef4ff;overflow:auto;padding:70px 18px 30px">
+<button id="nclose">← Back</button>
+<h2>Notifications</h2>
+<label><input type="checkbox" id="non"> Turn on phone notifications</label>
+<div id="nlist"></div>
+</div>
+<script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,query,where,orderBy,limit,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const $=id=>document.getElementById(id);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let data,key,stops=[],quiet=0;
+const save=()=>localStorage.setItem(key,JSON.stringify(data));
+function draw(){
+ $('nopen').textContent='🔔 '+data.unread;
+ $('nlist').textContent='';
+ data.list.forEach(t=>{const d=document.createElement('div');d.className='card';d.textContent=t;$('nlist').appendChild(d)});
+}
+function note(id,text){
+ if(data.seen[id])return;
+ data.seen[id]=1;
+ if(Date.now()>quiet){
+  data.list=[text,...data.list].slice(0,50);data.unread++;
+  if(data.on&&window.Notification&&Notification.permission==='granted')
+   navigator.serviceWorker.ready.then(r=>r.showNotification('Calm Mind',{body:text}));
+ }
+ save();draw();
+}
+const watch=(q,fn)=>stops.push(onSnapshot(q,s=>s.docChanges().forEach(c=>{if(c.type!=='removed')fn(c.doc)}),()=>{}));
+onAuthStateChanged(auth,u=>{
+ stops.forEach(s=>s());stops=[];
+ $('nopen').style.display=u?'':'none';$('nbox').style.display='none';
+ if(!u)return;
+ key='notes_'+u.uid;
+ const old=localStorage.getItem(key);
+ data=old?JSON.parse(old):{seen:{},list:[],unread:0,on:false};
+ quiet=old?0:Date.now()+6000;
+ $('non').checked=data.on;save();draw();
+ watch(query(collection(db,'posts'),orderBy('at','desc'),limit(20)),d=>{
+  if(d.data().uid!==u.uid)note('p'+d.id,d.data().name+' shared a new post');
+ });
+ const mine=new Set();
+ watch(query(collection(db,'posts'),where('uid','==',u.uid),limit(20)),d=>{
+  if(mine.has(d.id))return;mine.add(d.id);
+  watch(collection(db,'posts',d.id,'likes'),async l=>{
+   if(l.id===u.uid)return;
+   const p=await getDoc(doc(db,'users',l.id));
+   note('l'+d.id+l.id,(p.exists()?p.data().username:'Someone')+' liked your post');
+  });
+  watch(collection(db,'posts',d.id,'comments'),c=>{
+   if(c.data().uid!==u.uid)note('c'+c.id,c.data().name+' commented on your post');
+  });
+ });
+ watch(query(collection(db,'friends'),where('users','array-contains',u.uid)),d=>{
+  const f=d.data();
+  if(f.status==='pending'&&f.to===u.uid)note('f'+d.id,f.names[f.from]+' sent you a friend request');
+ });
+});
+$('nopen').onclick=()=>{data.unread=0;save();draw();$('nbox').style.display='block'};
+$('nclose').onclick=()=>$('nbox').style.display='none';
+$('non').onchange=async()=>{
+ if($('non').checked&&(!window.Notification||await Notification.requestPermission()!=='granted')){
+  $('non').checked=false;alert('Notifications are not allowed on this browser');
+ }
+ data.on=$('non').checked;save();
+};
+</script>
 </body>
 </html>
