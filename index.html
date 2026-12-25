@@ -1218,5 +1218,51 @@ onAuthStateChanged(auth,u=>{
  },4000);
 });
 </script>
+  <script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,deleteUser,reauthenticateWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs,deleteDoc,query,where} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const b=document.createElement('button');
+b.textContent='Delete my account';
+b.style.cssText='display:block;margin-top:30px;color:#ff8a80';
+document.getElementById('prof').appendChild(b);
+const wipe=async q=>{for(const d of (await getDocs(q)).docs)await deleteDoc(d.ref)};
+b.onclick=async()=>{
+ const u=auth.currentUser;
+ const pw=prompt('This permanently deletes your account. Type your password to confirm.');
+ if(!pw)return;
+ b.disabled=true;b.textContent='Deleting…';
+ try{
+  await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw));
+  for(const p of (await getDocs(collection(db,'posts'))).docs){
+   const sub=k=>collection(db,'posts',p.id,k);
+   if(p.data().uid===u.uid){
+    await wipe(sub('likes'));await wipe(sub('comments'));await deleteDoc(p.ref);
+   }else{
+    await wipe(query(sub('comments'),where('uid','==',u.uid)));
+    await deleteDoc(doc(db,'posts',p.id,'likes',u.uid));
+   }
+  }
+  for(const f of (await getDocs(query(collection(db,'friends'),where('users','array-contains',u.uid)))).docs){
+   if(f.data().status==='accepted')await wipe(query(collection(db,'friends',f.id,'messages'),where('from','==',u.uid)));
+   await deleteDoc(f.ref);
+  }
+  await wipe(query(collection(db,'blocks'),where('users','array-contains',u.uid),where('by','==',u.uid))).catch(()=>{});
+  const name=(u.displayName||'').toLowerCase();
+  if(name){
+   const n=await getDoc(doc(db,'usernames',name));
+   if(n.exists()&&n.data().uid===u.uid)await deleteDoc(n.ref);
+  }
+  for(const c of ['users','socials','status'])await deleteDoc(doc(db,c,u.uid));
+  ['moods','notes','goals','breathDays','notes_'+u.uid].forEach(k=>localStorage.removeItem(k));
+  await deleteUser(u);
+  alert('Your account has been deleted.');location.reload();
+ }catch(e){
+  alert('Could not finish: '+e.code);
+  b.disabled=false;b.textContent='Delete my account';
+ }
+};
+</script>
 </body>
 </html>
