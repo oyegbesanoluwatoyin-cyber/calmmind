@@ -1143,5 +1143,80 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab===5)n
 render();
 })();
 </script>
+ <script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,doc,setDoc,deleteDoc,query,where,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const $=id=>document.getElementById(id);
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
+let hidden=new Set(),stop;
+const list=el('div','',$('prof'));
+function apply(){
+ const uid=auth.currentUser?.uid;
+ document.querySelectorAll('#feed .card[data-uid],#flist .card[data-uid]').forEach(card=>{
+  const other=card.dataset.uid;
+  card.style.display=hidden.has(other)?'none':'';
+  if(!uid||other===uid||card.querySelector('.blk'))return;
+  const b=el('button','🚫 Block',card);b.className='blk';
+  b.onclick=async()=>{
+   const name=(card.querySelector('b')?.textContent||'this user').replace(/[@✓]/g,'').trim();
+   if(!confirm('Block '+name+'?'))return;
+   try{
+    await setDoc(doc(db,'blocks',uid+'_'+other),{by:uid,other,users:[uid,other],name});
+    await deleteDoc(doc(db,'friends',[uid,other].sort().join('_'))).catch(()=>{});
+   }catch(e){alert(e.code)}
+  };
+ });
+}
+const watch=new MutationObserver(apply);
+['feed','flist'].forEach(id=>watch.observe($(id),{childList:true}));
+onAuthStateChanged(auth,u=>{
+ stop?.();hidden=new Set();list.textContent='';
+ if(!u)return;
+ stop=onSnapshot(query(collection(db,'blocks'),where('users','array-contains',u.uid)),s=>{
+  hidden=new Set();list.textContent='';
+  el('p','Blocked users',list);
+  s.forEach(d=>{
+   const x=d.data();
+   hidden.add(x.users.find(i=>i!==u.uid));
+   if(x.by===u.uid)el('button','Unblock '+x.name,list).onclick=()=>deleteDoc(d.ref);
+  });
+  apply();
+ });
+});
+</script> 
+  <script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const $=id=>document.getElementById(id);
+const ref=n=>doc(db,'usernames',n.trim().toLowerCase());
+let checked=false;
+document.addEventListener('click',async e=>{
+ if(e.target.id!=='up'||checked){checked=false;return}
+ e.stopPropagation();
+ const name=$('un').value.trim();
+ if(!/^[a-zA-Z0-9_.]{3,20}$/.test(name)||/^\.|\.$/.test(name))
+  return $('msg').textContent='Username: 3 to 20 letters, numbers, _ or dots, with no spaces.';
+ try{
+  if((await getDoc(ref(name))).exists())return $('msg').textContent='That username is taken. Try another.';
+  checked=true;$('up').click();
+ }catch(err){$('msg').textContent=err.code}
+},true);
+onAuthStateChanged(auth,u=>{
+ if(!u)return;
+ setTimeout(async()=>{
+  const name=auth.currentUser?.displayName;
+  if(!name)return;
+  try{
+   const s=await getDoc(ref(name));
+   if(!s.exists())await setDoc(ref(name),{uid:u.uid});
+   else if(s.data().uid!==u.uid)alert('Another account already owns the username '+name+'.');
+  }catch(err){console.log(err.code)}
+ },4000);
+});
+</script>
 </body>
 </html>
