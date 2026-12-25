@@ -1264,5 +1264,55 @@ b.onclick=async()=>{
  }
 };
 </script>
+  <div id="view" style="display:none;position:fixed;top:58px;left:0;right:0;bottom:0;z-index:28;background:#1a1a1a;color:#f2f2f2;overflow:auto;padding:16px 16px 40px"></div>
+<style>#feed .card[data-uid]>b,#flist .card[data-uid]>b{cursor:pointer;text-decoration:underline}</style>
+<script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs,query,where} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const $=id=>document.getElementById(id);
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
+const box=$('view');
+let turn=0;
+async function show(uid){
+ const mine=++turn;
+ box.style.display='block';box.textContent='Loading…';
+ try{
+  const [u,p]=await Promise.all([getDoc(doc(db,'users',uid)),getDocs(query(collection(db,'posts'),where('uid','==',uid)))]);
+  const social=await getDoc(doc(db,'socials',uid)).catch(()=>null);
+  if(mine!==turn)return;
+  const x=u.data()||{};
+  const posts=p.docs.map(d=>d.data()).filter(d=>d.name!=='Anonymous').sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0));
+  const username=x.username||posts[0]?.name||'';
+  box.textContent='';
+  el('button','← Back',box).onclick=()=>box.style.display='none';
+  el('h2',(x.emoji||'🙂')+' '+(x.name||username||'Member'),box);
+  if(username)el('p','@'+username,box);
+  el('p',x.bio||'No bio yet',box);
+  if(username&&uid!==auth.currentUser.uid)el('button','Add friend or find in Friends',box).onclick=()=>{
+   box.style.display='none';openIt('fopen');$('fname').value=username;$('ffind').click();
+  };
+  el('h3','Social handles',box);
+  if(!social)el('p','🔒 Friends only',box);
+  else{
+   const list=Object.entries(social.data()||{}).filter(([,v])=>v);
+   list.forEach(([k,v])=>el('p',k+': '+v,box));
+   if(!list.length)el('p','None added',box);
+  }
+  el('h3','Posts',box);
+  posts.slice(0,10).forEach(d=>{const c=el('div','',box);c.className='card';el('p',d.text,c)});
+  if(!posts.length)el('p','No posts yet',box);
+ }catch(e){box.textContent='';el('button','← Back',box).onclick=()=>box.style.display='none';el('p',e.code||e.message,box)}
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#dock,#hd')){box.style.display='none';return}
+ const name=e.target.closest('#feed .card[data-uid]>b,#flist .card[data-uid]>b');
+ const head=e.target.closest('#chat .line .grow');
+ if(!name&&!head)return;
+ e.stopPropagation();
+ show(name?name.parentNode.dataset.uid:$('chat').dataset.id.split('_').find(i=>i!==auth.currentUser.uid));
+},true);
+</script>
 </body>
 </html>
