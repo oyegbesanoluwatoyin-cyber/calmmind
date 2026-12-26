@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calm Mind</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#000;color:#eee;font-family:system-ui,sans-serif}
+header{position:sticky;top:0;background:#000;border-bottom:1px solid #333;z-index:2}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+.logo{color:#4599ff;font-size:24px;font-weight:700}
+nav{display:flex}nav button{flex:1;border:0;border-radius:0;font-size:22px}
+nav .on{border-bottom:3px solid #4599ff}
+main{max-width:520px;margin:auto;padding:14px}
+button,input,textarea{font:inherit;color:#eee;background:#161616;border:1px solid #333;border-radius:12px;padding:10px 12px;box-sizing:border-box}
+input,textarea{width:100%;margin:6px 0}
+.main{background:#1877f2;border:0;width:100%;margin:6px 0}
+.sos{background:#4a1f1f;border:0;border-radius:99px}
+.card{border-top:6px solid #181818;padding:12px 2px}
+.card p{white-space:pre-wrap;margin:8px 0}
+.dim{color:#999;font-size:13px}
+a{color:#ffb4ab;display:block;padding:14px 0;font-size:18px}
+#circle{width:120px;height:120px;border-radius:50%;background:#1d3557;margin:40px auto;transition:transform 4s}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <div class="bar"><span class="logo">calmmind</span><button class="sos" id="sos">📞 Urgent help</button></div>
+ <nav id="nav" hidden></nav>
+</header>
+<main id="app">Loading…</main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,addDoc,deleteDoc,query,where,orderBy,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const fb=initializeApp({apiKey:'AIzaSyAdT9gkGM8wN7aqEHPNRyG95yfO9yrw-CA',authDomain:'calm-mind-42fc2.firebaseapp.com',projectId:'calm-mind-42fc2',appId:'1:18193728782:web:ee43032f1efe8fef58c35f'});
+const auth=getAuth(fb),db=getFirestore(fb);
+const app=document.getElementById('app'),nav=document.getElementById('nav');
+let user,boss=false,timer,signing=false;
+
+function el(tag,text='',parent=app,props={}){
+ const e=Object.assign(document.createElement(tag),props);
+ e.textContent=text;parent.appendChild(e);return e;
+}
+const btn=(t,fn,p=app,c='')=>el('button',t,p,{className:c,onclick:async()=>{try{await fn()}catch(e){alert(e.code||e.message)}}});
+const field=(ph,type='text',p=app)=>el('input','',p,{placeholder:ph,type});
+const load=k=>JSON.parse(localStorage.getItem(k+'_'+user.uid)||'[]');
+const save=(k,v)=>localStorage.setItem(k+'_'+user.uid,JSON.stringify(v));
+function screen(title){clearInterval(timer);app.textContent='';if(title)el('h2',title)}
+
+function login(isNew=false){
+ nav.hidden=true;screen(isNew?'Create account':'Log in');
+ const un=isNew&&field('Username');
+ const em=field('Email','email'),pw=field('Password','password');
+ if(isNew)el('p','Date of birth (18 and older only)');
+ const dob=isNew&&field('','date');
+ const msg=el('p');
+ btn(isNew?'Sign up':'Log in',async()=>{
+  if(!isNew)return signInWithEmailAndPassword(auth,em.value.trim(),pw.value);
+  const name=un.value.trim(),born=new Date(dob.value);
+  born.setFullYear(born.getFullYear()+18);
+  if(localStorage.getItem('under18'))return msg.textContent='Calm Mind is for adults only.';
+  if(!dob.value)return msg.textContent='Enter your date of birth.';
+  if(born>new Date()){localStorage.setItem('under18','1');return msg.textContent='Calm Mind is for adults only.'}
+  if(!/^\w[\w.]{1,18}\w$/.test(name))return msg.textContent='Username: 3 to 20 letters, numbers, _ or dots.';
+  const ref=doc(db,'usernames',name.toLowerCase());
+  if((await getDoc(ref)).exists())return msg.textContent='That username is taken.';
+  signing=true;
+  try{
+   const c=await createUserWithEmailAndPassword(auth,em.value.trim(),pw.value);
+   await updateProfile(c.user,{displayName:name});
+   await setDoc(ref,{uid:c.user.uid});
+   await setDoc(doc(db,'users',c.user.uid),{username:name,name,bio:'',emoji:'🙂'});
+  }finally{signing=false}
+  start(auth.currentUser);
+ },app,'main');
+ btn(isNew?'I already have an account':'Create new account',()=>login(!isNew));
+ if(!isNew)btn('Forgot password?',async()=>{
+  if(!em.value)return msg.textContent='Type your email first.';
+  await sendPasswordResetEmail(auth,em.value.trim());
+  msg.textContent='If that email has an account, a reset link is on its way.';
+ });
+ btn('Privacy Policy',privacy);
+}
+
+async function feed(){
+ screen();
+ const box=el('textarea','',app,{placeholder:'What’s on your mind?',maxLength:1000});
+ const anon=el('input','',el('label','Hide my name '),{type:'checkbox'});anon.style.width='auto';
+ btn('Post',async()=>{
+  if(!box.value.trim())return;
+  await addDoc(collection(db,'posts'),{uid:user.uid,name:anon.checked?'Anonymous':user.displayName,text:box.value.trim(),at:serverTimestamp()});
+  feed();
+ },app,'main');
+ const list=el('div','Loading…');
+ const [posts,blocks]=await Promise.all([
+  getDocs(query(collection(db,'posts'),orderBy('at','desc'),limit(30))),
+  getDocs(query(collection(db,'blocks'),where('users','array-contains',user.uid)))
+ ]);
+ const hide=new Set(blocks.docs.flatMap(d=>d.data().users).filter(i=>i!==user.uid));
+ list.textContent='';
+ for(const d of posts.docs)if(!hide.has(d.data().uid))card(d.id,d.data(),el('div','',list,{className:'card'}));
+}
+
+async function card(id,p,c){
+ const [likes,comments]=await Promise.all(['likes','comments'].map(k=>getDocs(collection(db,'posts',id,k))));
+ c.textContent='';
+ el('b',p.name,c);el('p',p.text,c);
+ const mine=p.uid===user.uid,liked=likes.docs.some(d=>d.id===user.uid);
+ const again=()=>card(id,p,c);
+ const report=text=>addDoc(collection(db,'reports'),{by:user.uid,postId:id,text,at:serverTimestamp()}).then(()=>alert('Reported'));
+ btn((liked?'❤️ ':'🤍 ')+likes.size,async()=>{
+  const r=doc(db,'posts',id,'likes',user.uid);
+  await (liked?deleteDoc(r):setDoc(r,{on:true}));again();
+ },c);
+ if(mine||boss)btn('Delete',async()=>{if(confirm('Delete this post?')){await deleteDoc(doc(db,'posts',id));c.remove()}},c);
+ if(!mine)btn('Report',()=>report(p.text),c);
+ comments.docs.sort((a,b)=>(a.data().at?.seconds||0)-(b.data().at?.seconds||0)).forEach(d=>{
+  const x=d.data(),row=el('p',x.name+': '+x.text+' ',c,{className:'dim'});
+  if(x.uid===user.uid||boss)btn('✕',async()=>{await deleteDoc(d.ref);again()},row);
+  else btn('⚑',()=>report('Comment: '+x.text),row);
+ });
+ const input=field('Write a kind comment','text',c);input.maxLength=500;
+ btn('Comment',async()=>{
+  if(!input.value.trim())return;
+  await addDoc(collection(db,'posts',id,'comments'),{uid:user.uid,name:user.displayName,text:input.value.trim(),at:serverTimestamp()});
+  again();
+ },c);
+}
+
+function wellness(){
+ screen('How are you feeling?');
+ const note=el('textarea','',app,{placeholder:'Optional note'});
+ ['😢','😕','😐','🙂','😄'].forEach(e=>btn(e,()=>{save('moods',[...load('moods'),{e,note:note.value,d:new Date().toLocaleDateString()}]);wellness()}));
+ load('moods').slice(-5).reverse().forEach(m=>el('p',m.e+' '+m.d+' '+m.note,app,{className:'dim'}));
+ el('h2','Breathe');
+ const c=el('div','',app,{id:'circle'}),say=el('p','Box breathing: 4 seconds each');
+ btn('Start',()=>{
+  clearInterval(timer);let i=0;
+  const step=()=>{const k=i++%4;say.textContent=['Breathe in','Hold','Breathe out','Hold'][k];if(k%2===0)c.style.transform=k?'scale(1)':'scale(1.5)'};
+  step();timer=setInterval(step,4000);
+ });
+ el('h2','Coping tips');
+ [['Panic','Breathe out slowly. Name five things you can see.'],['Stress','Take a short walk and pick one next step.'],['Anxiety','Slow your breathing and tell someone you trust.'],['Sleep','Dim the lights and put the phone away.']].forEach(([t,x])=>el('p',t+': '+x));
+}
+
+function journal(){
+ screen('Journal');
+ const box=el('textarea','',app,{placeholder:'Write how you feel',rows:4});
+ btn('Save',()=>{if(box.value.trim()){save('notes',[...load('notes'),{t:box.value.trim(),d:new Date().toLocaleString()}]);journal()}},app,'main');
+ load('notes').reverse().forEach(n=>{const c=el('div','',app,{className:'card'});el('span',n.d,c,{className:'dim'});el('p',n.t,c)});
+}
+
+async function profile(){
+ screen('@'+user.displayName+(boss?' ✔️':''));
+ const x=(await getDoc(doc(db,'users',user.uid))).data()||{};
+ const name=field('Your name'),bio=el('textarea','',app,{placeholder:'Short bio',maxLength:200});
+ name.value=x.name||'';bio.value=x.bio||'';
+ btn('Save profile',async()=>{await setDoc(doc(db,'users',user.uid),{username:user.displayName,name:name.value,bio:bio.value,emoji:x.emoji||'🙂'});alert('Saved')},app,'main');
+ btn('Privacy Policy',privacy);
+ btn('Log out',()=>signOut(auth));
+}
+
+function privacy(){
+ screen('Privacy Policy');
+ ['Calm Mind is run by Oyegbesan Oluwatoyin, for adults 18 and older. It is peer support, not medical care.',
+ 'Google Firebase stores your email, username, profile, posts, comments, likes and reports. Mood and journal entries stay in this browser. GitHub delivers the app and receives technical data such as your IP address.',
+ 'Signed-in users can see profiles, posts and comments. The founder reviews reports and can technically access stored data.',
+ 'We do not sell your data. To see, correct or delete your data or account, email oyegbesanoluwatoyin1@gmail.com.'].forEach(t=>el('p',t));
+ btn('Back',()=>user?profile():login());
+}
+
+document.getElementById('sos').onclick=()=>{
+ screen('You don’t have to face this alone');
+ [['Emergency: 112','112'],['Safe Place Nigeria: 0800 800 2000','08008002000'],['SURPIN: 0800 078 7746','08000787746']].forEach(([t,n])=>el('a','📞 '+t,app,{href:'tel:'+n}));
+ el('p','Outside Nigeria, call your local emergency number.');
+ btn('Back',()=>user?feed():login());
+};
+
+async function start(u){
+ if(signing)return;
+ user=u;
+ if(!u)return login();
+ boss=(await getDoc(doc(db,'admins',u.uid))).exists();
+ nav.hidden=false;nav.textContent='';
+ [['🏠',feed],['🌿',wellness],['📓',journal],['👤',profile]].forEach(([icon,fn],i)=>{
+  const b=btn(icon,()=>{[...nav.children].forEach(x=>x.classList.toggle('on',x===b));return fn()},nav);
+  if(!i)b.click();
+ });
+}
+onAuthStateChanged(auth,start);
+</script>
+</body>
+</html>
