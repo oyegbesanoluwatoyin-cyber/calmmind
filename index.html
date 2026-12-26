@@ -1255,7 +1255,7 @@ b.onclick=async()=>{
    const n=await getDoc(doc(db,'usernames',name));
    if(n.exists()&&n.data().uid===u.uid)await deleteDoc(n.ref);
   }
-  for(const c of ['users','socials','status'])await deleteDoc(doc(db,c,u.uid));
+  for(const c of ['users','socials','status','photos','stories'])await deleteDoc(doc(db,c,u.uid));
   ['moods','notes','goals','breathDays','notes_'+u.uid].forEach(k=>localStorage.removeItem(k));
   await deleteUser(u);
   alert('Your account has been deleted.');location.reload();
@@ -1315,5 +1315,186 @@ document.addEventListener('click',e=>{
  show(name?name.parentNode.dataset.uid:$('chat').dataset.id.split('_').find(i=>i!==auth.currentUser.uid));
 },true);
 </script>
+  <style>
+body,#gate,#com,#fr,#chat,#prof,#nbox,#menu,#view,#hd{background:#000!important}
+#hd>i{display:none}
+#hd b{font-size:25px;color:#4599ff}
+#hd button{display:none}
+#hd button.keep{display:block;margin:0 0 0 auto!important}
+#hd button.keep~button.keep{margin:0 50px 0 8px!important}
+#dock{top:58px!important;bottom:auto!important;background:#000!important;border-top:0!important;border-bottom:1px solid #333}
+#dock i{font-size:25px}
+#dock button{font-size:0!important}
+#dock button.on{border-bottom:3px solid #4599ff!important;border-radius:0}
+main,#gate,#com,#fr,#chat,#prof,#nbox{padding-top:126px!important;padding-bottom:30px!important}
+#chat{padding-bottom:110px!important}
+#comp{bottom:0!important}
+#view{top:112px!important}
+#gate #un,#gate #em,#gate #pw,#gate label,#gate #up,#gate #in,#gate button{display:block!important;width:100%!important;box-sizing:border-box;margin:8px 0!important}
+#gate #in{background:#1877f2!important;border:0!important;border-radius:99px;padding:14px}
+#gate #up,#gate #mode{background:#000!important;color:#4599ff!important;border:1px solid #4599ff!important;border-radius:99px;padding:14px}
+#gate:not(.new) #un,#gate:not(.new) label,#gate:not(.new) #up,#gate.new #in,#gate.new .forgot{display:none!important}
+#gate h2{text-align:center;font-size:34px;color:#4599ff}
+#com>h2{display:none}
+#ctext{width:100%;border-radius:24px!important}
+#csend{width:100%;background:#1877f2!important;margin:8px 0}
+#feed .card{border-radius:0!important;border-width:6px 0 0!important;margin:0 -16px;padding:14px 16px}
+</style>
+<script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+const $=id=>document.getElementById(id);
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
+const gate=$('gate');
+gate.querySelector('h2').textContent='calmmind';
+const all=[...gate.querySelectorAll('button')];
+const find=t=>all.find(b=>b.textContent.startsWith(t));
+const mode=document.createElement('button');
+mode.id='mode';mode.textContent='Create new account';
+mode.onclick=()=>{mode.textContent=gate.classList.toggle('new')?'I already have an account':'Create new account';$('msg').textContent=''};
+['un','em','pw'].forEach(i=>gate.appendChild($(i)));
+[gate.querySelector('label'),$('up'),$('in'),$('msg'),find('Forgot password'),find('Forgot email'),mode,find('Read our')].forEach(e=>{if(e)gate.appendChild(e)});
+['Forgot password','Forgot email'].forEach(t=>find(t)?.classList.add('forgot'));
+$('un').placeholder='Username';
+$('ctext').placeholder='What’s on your mind?';
+$('hd').querySelector('b').textContent='calmmind';
+const menuBtn=[...$('hd').querySelectorAll('button')].find(b=>b.textContent==='☰');
+const search=el('button','🔍',$('hd'));
+search.onclick=()=>{openIt('fopen');$('fname').focus()};
+$('hd').insertBefore(search,menuBtn);
+search.className=menuBtn.className='keep';
+const dock=$('dock');dock.textContent='';
+const home=()=>openIt('copen');
+[['home',home],['users',()=>openIt('fopen')],['bell',()=>openIt('nopen')],['user-circle',()=>openIt('popen')]].forEach(([icon,fn])=>{
+ const b=el('button','',dock);b.innerHTML=`<i class="ti ti-${icon}"></i>`;
+ b.onclick=()=>{fn();[...dock.children].forEach(x=>x.classList.toggle('on',x===b))};
+});
+[['☀️ Daily inspiration',5],['🙂 Mood',0],['🌬️ Breathe',1],['📓 Journal',2],['🔍 Coping tips',3],['🎯 Goals',4]].reverse().forEach(([text,n])=>{
+ const b=document.createElement('button');b.textContent=text;
+ b.style.cssText='display:block;width:100%;text-align:left;margin:8px 0';
+ b.onclick=()=>{$('menu').style.display='none';go(n)};
+ $('menu').querySelector('h2').after(b);
+});
+onAuthStateChanged(getAuth(getApp()),u=>{if(u)setTimeout(()=>dock.firstChild.click(),500)});
+</script>
+ <div id="story" style="display:none;position:fixed;inset:0;z-index:35;background:#000;color:#fff;overflow:auto;padding:24px;text-align:center"></div>
+<style>
+#feed .card>b.pic::before{content:'';height:38px;vertical-align:middle;background:var(--pic) center/cover}
+.ava{width:90px;height:90px;border-radius:50%;object-fit:cover;display:block;margin:8px 0}
+#stories{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+#stories button{flex:none;border:2px solid #4599ff!important;border-radius:99px}
+</style>
+<script type="module">
+import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,updateProfile} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,addDoc,updateDoc,deleteDoc,query,where,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const auth=getAuth(getApp()),db=getFirestore(getApp());
+const $=id=>document.getElementById(id);
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
+const me=()=>auth.currentUser.uid;
+const fail=e=>alert(e.code||e.message);
+let cache={},boss=false,viewing;
+const photo=id=>cache[id]??=getDoc(doc(db,'photos',id)).then(s=>s.data()?.data||'').catch(()=>'');
+
+function pick(size,done){
+ const i=document.createElement('input');i.type='file';i.accept='image/*';
+ i.onchange=async()=>{
+  try{
+   const img=await createImageBitmap(i.files[0]),k=Math.min(1,size/Math.max(img.width,img.height));
+   const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   done(c.toDataURL('image/jpeg',0.7));
+  }catch(e){alert('Could not use that picture')}
+ };
+ i.click();
+}
+
+const mine=el('div','',$('prof'));$('prof').prepend(mine);
+const pic=el('img','',mine);pic.className='ava';
+el('button','📷 Change photo',mine).onclick=()=>pick(240,async data=>{
+ try{await setDoc(doc(db,'photos',me()),{data});cache={};pic.src=data;pic.hidden=false}catch(e){fail(e)}
+});
+el('button','✏️ Change username',mine).onclick=async()=>{
+ const u=auth.currentUser,old=(u.displayName||'').toLowerCase();
+ const name=prompt('New username. You can change it once every 7 days.')?.trim();
+ if(!name)return;
+ if(!/^[a-zA-Z0-9_][a-zA-Z0-9_.]{1,18}[a-zA-Z0-9_]$/.test(name)||name.toLowerCase()===old)return alert('Use 3 to 20 letters, numbers, _ or dots, and a different name.');
+ try{
+  if((await getDoc(doc(db,'usernames',name.toLowerCase()))).exists())return alert('That username is taken.');
+  const b=writeBatch(db);
+  b.set(doc(db,'usernames',name.toLowerCase()),{uid:u.uid});
+  if(old){const o=await getDoc(doc(db,'usernames',old));if(o.data()?.uid===u.uid)b.delete(o.ref)}
+  b.set(doc(db,'renames',u.uid),{at:serverTimestamp()});
+  await b.commit();
+  await updateProfile(u,{displayName:name});
+  await setDoc(doc(db,'users',u.uid),{username:name},{merge:true});
+  const f=await getDocs(query(collection(db,'friends'),where('users','array-contains',u.uid)));
+  for(const d of f.docs)await updateDoc(d.ref,{['names.'+u.uid]:name});
+  location.reload();
+ }catch(e){alert(e.code==='permission-denied'?'You can only change it once every 7 days.':e.code)}
+};
+
+const row=el('div','',$('com'));row.id='stories';$('com').prepend(row);
+const box=$('story');
+function view(id,s){
+ box.textContent='';box.style.display='block';
+ el('button','✕ Close',box).onclick=()=>box.style.display='none';
+ el('h3',s.name,box);
+ if(s.img){const i=el('img','',box);i.src=s.img;i.style.maxWidth='100%'}
+ el('p',s.text,box);
+ if(id===me()||boss)el('button','Delete status',box).onclick=()=>deleteDoc(doc(db,'stories',id)).then(()=>{box.style.display='none';load()}).catch(fail);
+ if(id!==me()){const r=el('button','Report',box);r.onclick=()=>addDoc(collection(db,'reports'),{by:me(),postId:id,text:'Comment: status by '+s.name+': '+s.text,at:serverTimestamp()}).then(()=>r.textContent='Reported').catch(fail)}
+}
+function post(){
+ const text=prompt('Your status (visible to signed-in users for 24 hours)','');
+ if(text===null)return;
+ const save=img=>{
+  if(!text.trim()&&!img)return;
+  setDoc(doc(db,'stories',me()),{name:auth.currentUser.displayName||'Member',text:text.trim().slice(0,300),img,at:serverTimestamp()}).then(load).catch(fail);
+ };
+ confirm('Add a photo? OK = yes, Cancel = text only')?pick(700,save):save('');
+}
+async function load(){
+ if(!auth.currentUser)return;
+ const [s,b]=await Promise.all([
+  getDocs(query(collection(db,'stories'),where('at','>',new Date(Date.now()-864e5)))),
+  getDocs(query(collection(db,'blocks'),where('users','array-contains',me())))
+ ]);
+ const hide=new Set(b.docs.flatMap(d=>d.data().users).filter(i=>i!==me()));
+ row.textContent='';
+ el('button','＋ Add status',row).onclick=post;
+ s.forEach(d=>{if(!hide.has(d.id))el('button',d.id===me()?'My status':d.data().name,row).onclick=()=>view(d.id,d.data())});
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#dock button'))load();
+ const name=e.target.closest('#feed .card[data-uid]>b,#flist .card[data-uid]>b');
+ if(name)viewing=name.parentNode.dataset.uid;
+ else if(e.target.closest('#chat .line .grow'))viewing=$('chat').dataset.id.split('_').find(i=>i!==me());
+},true);
+
+new MutationObserver(()=>$('feed').querySelectorAll('.card[data-uid]>b').forEach(async b=>{
+ const data=await photo(b.parentNode.dataset.uid);
+ if(data){b.style.setProperty('--pic','url("'+data+'")');b.classList.add('pic')}
+})).observe($('feed'),{childList:true});
+
+new MutationObserver(async()=>{
+ const h=$('view').querySelector('h2'),id=viewing;
+ if(!h||$('view').querySelector('.ava'))return;
+ const i=document.createElement('img');i.className='ava';h.before(i);
+ const data=await photo(id);
+ if(!data){i.hidden=true;return}
+ i.src=data;
+ if(boss&&id!==me())el('button','Remove photo (founder)',$('view')).onclick=()=>deleteDoc(doc(db,'photos',id)).then(()=>{cache={};i.hidden=true}).catch(fail);
+}).observe($('view'),{childList:true});
+
+onAuthStateChanged(auth,async u=>{
+ cache={};row.textContent='';box.style.display='none';
+ if(!u)return;
+ boss=(await getDoc(doc(db,'admins',u.uid))).exists();
+ const data=await photo(u.uid);
+ pic.hidden=!data;if(data)pic.src=data;
+ load();
+});
+</script> 
 </body>
 </html>
