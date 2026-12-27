@@ -4,1497 +4,421 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calm Mind</title>
-  <link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json">
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#e6f0ff,#eefaf6);min-height:100vh;color:#1f2a44}
-main{padding:64px 18px 100px;max-width:520px;margin:auto}
-h2{font-size:22px;margin:18px 0 12px}
-nav{position:fixed;bottom:10px;left:10px;right:10px;display:flex;background:#fff;border-radius:22px;box-shadow:0 6px 20px #1f2a4422;padding:6px}
-nav button{flex:1;padding:12px 0;border:0;border-radius:16px;background:none;font-size:13px;color:#667}
-nav button.on{background:#e6efff;color:#3566d6;font-weight:700}
-.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 14px #1f2a4414;line-height:1.6}
-textarea,#gt,#q{width:100%;box-sizing:border-box;padding:14px;border-radius:14px;border:1px solid #d5ddee;font:inherit;background:#fff}
-.btn{background:linear-gradient(135deg,#5b8def,#4fb8a8);color:#fff;border:0;border-radius:14px;padding:12px 16px;font-size:16px;margin:2px 0}
-#circle{width:130px;height:130px;border-radius:50%;background:radial-gradient(#d9f5ee,#8fb6f7);margin:48px auto;transition:transform 4s;box-shadow:0 0 40px #5b8def55}
-.sos{position:fixed;top:12px;right:12px;background:#e5484d;color:#fff;border:0;border-radius:20px;padding:10px 14px;font-weight:600;z-index:2}
+:root{color-scheme:dark}
+body{margin:0;background:#000;color:#eee;font-family:system-ui,sans-serif}
+header{position:sticky;top:0;background:#000;border-bottom:1px solid #333;z-index:2}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+.logo{color:#4599ff;font-size:24px;font-weight:700}
+nav{display:flex}nav button{flex:1;border:0;border-radius:0;font-size:22px}
+nav .on{border-bottom:3px solid #4599ff}
+main{max-width:520px;margin:auto;padding:14px}
+button,input,textarea{font:inherit;color:#eee;background:#161616;border:1px solid #333;border-radius:12px;padding:10px 12px;box-sizing:border-box}
+input,textarea{width:100%;margin:6px 0}
+.main{background:#1877f2;border:0;width:100%;margin:6px 0}
+.sos{background:#4a1f1f;border:0;border-radius:99px}
+.card{border-top:6px solid #181818;padding:12px 2px}
+.card p{white-space:pre-wrap;margin:8px 0}
+.dim{color:#999;font-size:13px}
+a{color:#ffb4ab;display:block;padding:14px 0;font-size:18px}
+#circle{width:120px;height:120px;border-radius:50%;background:#1d3557;margin:40px auto;transition:transform 4s}
+[hidden]{display:none!important}
+.founder::after{content:'✓';display:inline-block;width:20px;height:20px;line-height:20px;margin-left:6px;border-radius:50%;background:#000;color:#fff;border:2px solid #fff;text-align:center;font-size:13px;font-weight:900}
 </style>
 </head>
 <body>
-<button class="sos" onclick="alert('If you are in danger, call your local emergency number now, or reach someone you trust.')">Need urgent help?</button>
-<main id="app"></main>
-<nav id="nav"></nav>
-<script>
-const tabs=['Mood','Breathe','Journal','Tips','Goals'];
-const tips={
- panic:'Breathe out slowly. Name five things you can see.',
- stress:'Take a short walk, drink water, and pick one next step.',
- anxiety:'Try slow breathing and tell someone you trust how you feel.',
- sleep:'Dim the lights, put the phone away, and breathe slowly.'
-};
-const verses=[
- 'Take one small step today. That is enough.',
- 'Come to me, all you who labor and are heavily burdened, and I will give you rest. (Matthew 11:28, WEB)',
- 'Indeed, with hardship comes ease. (Quran 94:6)'
-];
-const get=k=>JSON.parse(localStorage.getItem(k)||'[]');
-const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let tab=0,timer;
-function render(){
- clearInterval(timer);
- nav.innerHTML=tabs.map((t,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};render()">${t}</button>`).join('');
- app.innerHTML=[mood,breathe,journal,tipsView,goalsView][tab]();
-}
-function mood(){
- const h=get('moods').slice(-7).reverse().map(m=>`<div class="card">${m.e} ${m.d}</div>`).join('');
- return '<h2>How are you today?</h2>'+['😢','😕','😐','🙂','😄'].map(e=>`<button class="btn" onclick="addMood('${e}')">${e}</button> `).join('')+h;
-}
-function addMood(e){const m=get('moods');m.push({e,d:new Date().toLocaleString()});set('moods',m);render()}
-function breathe(){
- return '<h2>Breathe</h2><div id="circle"></div><button class="btn" onclick="startB()">Start</button><p id="bt"></p>';
-}
-function startB(){
- clearInterval(timer);
- let inh=true;
- const step=()=>{circle.style.transform=inh?'scale(1.6)':'scale(1)';bt.textContent=inh?'Breathe in':'Breathe out';inh=!inh};
- step();
- timer=setInterval(step,4000);
-}
-function journal(){
- const h=get('notes').reverse().map(n=>`<div class="card"><small>${n.d}</small><br>${n.t}</div>`).join('');
- return '<h2>Journal</h2><textarea id="jt" rows="4" placeholder="How do you feel?"></textarea><br><br><button class="btn" onclick="addNote()">Save</button>'+h;
-}
-function addNote(){const t=jt.value.trim();if(!t)return;const n=get('notes');n.push({t,d:new Date().toLocaleString()});set('notes',n);render()}
-function tipsView(){
- return '<h2>Coping tips</h2><input id="q" placeholder="Search: panic, stress, sleep" oninput="search()"><div id="res">'+cards('')+'</div>';
-}
-function cards(v){
- return Object.keys(tips).filter(k=>k.includes(v)).map(k=>`<div class="card"><b>${k}</b><br>${tips[k]}</div>`).join('');
-}
-function search(){res.innerHTML=cards(q.value.toLowerCase())}
-function goalsView(){
- const day=Math.floor(Date.now()/864e5);
- const gs=get('goals').map((g,i)=>`<div class="card"><b>${g.t}</b> (${g.pub?'public':'private'})<br>Days checked in: ${g.s}<br><button class="btn" onclick="checkIn(${i})">Check in today</button></div>`).join('');
- return `<h2>Today</h2><div class="card">${verses[day%verses.length]}</div><h2>My goals</h2><input id="gt" placeholder="My goal"><br><br><label><input type="checkbox" id="gp"> Make it public</label><br><br><button class="btn" onclick="addGoal()">Add goal</button>`+gs;
-}
-function addGoal(){const t=gt.value.trim();if(!t)return;const g=get('goals');g.push({t,pub:gp.checked,s:0,last:''});set('goals',g);render()}
-function checkIn(i){const g=get('goals');const today=new Date().toDateString();if(g[i].last!==today){g[i].s++;g[i].last=today}set('goals',g);render()}
-render();
-</script>
-  <div id="gate" style="position:fixed;inset:0;z-index:20;background:#eef4ff;padding:80px 24px;overflow:auto">
-<h2>Welcome to Calm Mind</h2>
-<input id="un" placeholder="Username (for sign up)" style="width:100%;box-sizing:border-box;padding:14px;margin:6px 0">
-<input id="em" type="email" placeholder="Email" style="width:100%;box-sizing:border-box;padding:14px;margin:6px 0">
-<input id="pw" type="password" placeholder="Password (6+ characters)" style="width:100%;box-sizing:border-box;padding:14px;margin:6px 0">
-<button class="btn" id="up">Sign up</button> <button class="btn" id="in">Log in</button>
-<p id="msg"></p>
-</div>
-<button id="out" style="position:fixed;top:14px;left:12px;z-index:3">Log out</button>
-<style>.sos{z-index:30}</style>
+<header>
+ <div class="bar"><span class="logo">calmmind</span><button class="sos" id="sos">📞 Urgent help</button></div>
+ <nav id="nav" hidden></nav>
+</header>
+<main id="app">Loading…</main>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-const auth=getAuth(initializeApp({
- apiKey:"AIzaSyAdT9gkGM8wN7aqEHPNRyG95yfO9yrw-CA",
- authDomain:"calm-mind-42fc2.firebaseapp.com",
- projectId:"calm-mind-42fc2",
- appId:"1:18193728782:web:ee43032f1efe8fef58c35f"
-}));
-const $=id=>document.getElementById(id);
-const fail=e=>$('msg').textContent=e.code||e.message;
-$('up').onclick=async()=>{
- if(!$('un').value.trim())return $('msg').textContent='Choose a username';
- try{
-  const c=await createUserWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value);
-  await updateProfile(c.user,{displayName:$('un').value.trim()});
- }catch(e){fail(e)}
-};
-$('in').onclick=()=>signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value).catch(fail);
-$('out').onclick=()=>signOut(auth);
-onAuthStateChanged(auth,u=>{$('gate').style.display=u?'none':'block';$('pw').value=''});
-</script>
-</body><button id="copen" style="position:fixed;top:14px;left:90px;z-index:3">Community</button>
-<div id="com" style="display:none;position:fixed;inset:0;z-index:10;background:#eef4ff;overflow:auto;padding:70px 18px 30px">
-<button id="cclose">← Back</button>
-<h2>Community</h2>
-<textarea id="ctext" rows="3" maxlength="1000" placeholder="Share how you are doing"></textarea>
-<label><input type="checkbox" id="canon"> Hide my name</label><br>
-<button class="btn" id="csend">Post</button>
-<p id="cmsg"></p>
-<div id="feed"></div>
-</div>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,addDoc,setDoc,deleteDoc,doc,query,orderBy,limit,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const fail=e=>$('cmsg').textContent=e.code||e.message;
-const make=(tag,text,parent)=>{const el=document.createElement(tag);el.textContent=text;parent.appendChild(el);return el};
-const who=()=>$('canon').checked?'Anonymous':auth.currentUser.displayName||'Member';
-const report=(b,postId,text)=>addDoc(collection(db,'reports'),{by:auth.currentUser.uid,postId,text,at:serverTimestamp()}).then(()=>b.textContent='Reported').catch(fail);
-let stop;
-const cards=new Map();
-function build(id,p){
- const card=document.createElement('div');card.className='card';
- make('b',p.name,card);make('p',p.text,card);
-    if(p.name!=='Anonymous')card.dataset.uid=p.uid;
- const like=make('button','🤍 0',card),mine=p.uid===auth.currentUser.uid;
- const act=make('button',mine?'Delete':'Report',card);
- act.onclick=()=>mine?deleteDoc(doc(db,'posts',id)).catch(fail):report(act,id,p.text);
- const list=make('div','',card),input=make('input','',card),send=make('button','Comment',card);
- input.placeholder='Write a kind comment';input.maxLength=500;
- let liked=false;
- const myLike=doc(db,'posts',id,'likes',auth.currentUser.uid);
- like.onclick=()=>(liked?deleteDoc(myLike):setDoc(myLike,{on:true})).catch(fail);
- send.onclick=()=>{
-  const text=input.value.trim();if(!text)return;
-  input.value='';
-  addDoc(collection(db,'posts',id,'comments'),{uid:auth.currentUser.uid,name:who(),text,at:serverTimestamp()}).catch(fail);
- };
- const a=onSnapshot(collection(db,'posts',id,'likes'),s=>{
-  liked=s.docs.some(d=>d.id===auth.currentUser.uid);
-  like.textContent=(liked?'❤️ ':'🤍 ')+s.size;
- },fail);
- const b=onSnapshot(query(collection(db,'posts',id,'comments'),orderBy('at')),s=>{
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut,deleteUser,reauthenticateWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,writeBatch,query,where,orderBy,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+const fb=initializeApp({apiKey:'AIzaSyAdT9gkGM8wN7aqEHPNRyG95yfO9yrw-CA',authDomain:'calm-mind-42fc2.firebaseapp.com',projectId:'calm-mind-42fc2',appId:'1:18193728782:web:ee43032f1efe8fef58c35f'});
+const auth=getAuth(fb),db=getFirestore(fb);
+const app=document.getElementById('app'),nav=document.getElementById('nav');
+let user,boss=false,timer,signing=false,stop;
+
+function el(tag,text='',parent=app,props={}){
+ const e=Object.assign(document.createElement(tag),props);
+ e.textContent=text;parent.appendChild(e);return e;
+}
+const btn=(t,fn,p=app,c='')=>el('button',t,p,{className:c,onclick:async()=>{try{await fn()}catch(e){alert(e.code||e.message)}}});
+const field=(ph,type='text',p=app)=>el('input','',p,{placeholder:ph,type});
+const load=k=>JSON.parse(localStorage.getItem(k+'_'+user.uid)||'[]');
+const save=(k,v)=>localStorage.setItem(k+'_'+user.uid,JSON.stringify(v));
+function screen(title){clearInterval(timer);stop?.();stop=null;app.textContent='';if(title)el('h2',title)}
+
+function login(isNew=false){
+ nav.hidden=true;screen(isNew?'Create account':'Log in');
+ const un=isNew&&field('Username');
+ const em=field('Email','email'),pw=field('Password','password');
+ if(isNew)el('p','Date of birth (18 and older only)');
+ const dob=isNew&&field('','date');
+ const msg=el('p');
+ btn(isNew?'Sign up':'Log in',async()=>{
+  if(!isNew)return signInWithEmailAndPassword(auth,em.value.trim(),pw.value);
+  const name=un.value.trim(),born=new Date(dob.value);
+  born.setFullYear(born.getFullYear()+18);
+  if(localStorage.getItem('under18'))return msg.textContent='Calm Mind is for adults only.';
+  if(!dob.value)return msg.textContent='Enter your date of birth.';
+  if(born>new Date()){localStorage.setItem('under18','1');return msg.textContent='Calm Mind is for adults only.'}
+  if(!/^\w[\w.]{1,18}\w$/.test(name))return msg.textContent='Username: 3 to 20 letters, numbers, _ or dots.';
+  const ref=doc(db,'usernames',name.toLowerCase());
+  if((await getDoc(ref)).exists())return msg.textContent='That username is taken.';
+  signing=true;
+  try{
+   const c=await createUserWithEmailAndPassword(auth,em.value.trim(),pw.value);
+   await updateProfile(c.user,{displayName:name});
+   await setDoc(ref,{uid:c.user.uid});
+   await setDoc(doc(db,'users',c.user.uid),{username:name,name,bio:'',emoji:'🙂'});
+  }finally{signing=false}
+  start(auth.currentUser);
+ },app,'main');
+ btn(isNew?'I already have an account':'Create new account',()=>login(!isNew));
+ if(!isNew)btn('Forgot password?',async()=>{
+  if(!em.value)return msg.textContent='Type your email first.';
+  await sendPasswordResetEmail(auth,em.value.trim());
+  msg.textContent='If that email has an account, a reset link is on its way.';
+ });
+ btn('Privacy Policy',privacy);
+}
+
+async function feed(){
+ screen();
+ const box=el('textarea','',app,{placeholder:'What’s on your mind?',maxLength:1000});
+ const anon=el('input','',el('label','Hide my name '),{type:'checkbox'});anon.style.width='auto';
+ btn('Post',async()=>{
+  if(!box.value.trim())return;
+  await addDoc(collection(db,'posts'),{uid:user.uid,name:anon.checked?'Anonymous':user.displayName,text:box.value.trim(),at:serverTimestamp()});
+  feed();
+ },app,'main');
+ stories(el('div'));
+ const list=el('div','Loading…');
+ const [posts,blocks]=await Promise.all([
+  getDocs(query(collection(db,'posts'),orderBy('at','desc'),limit(30))),
+  getDocs(query(collection(db,'blocks'),where('users','array-contains',user.uid)))
+ ]);
+ const hide=new Set(blocks.docs.flatMap(d=>d.data().users).filter(i=>i!==user.uid));
+ list.textContent='';
+ for(const d of posts.docs)if(!hide.has(d.data().uid))card(d.id,d.data(),el('div','',list,{className:'card'}));
+}
+
+async function card(id,p,c){
+ const [likes,comments]=await Promise.all(['likes','comments'].map(k=>getDocs(collection(db,'posts',id,k))));
+ c.textContent='';
+ const anonymous=p.name==='Anonymous';
+ const head=el('b',p.name,c,{className:!anonymous&&founders.includes(p.uid)?'founder':''});
+ if(!anonymous){head.onclick=()=>view(p.uid);photo(p.uid).then(src=>{if(src)c.prepend(pic(src,40))})}
+ el('p',p.text,c);
+ btn('🌐 Translate',()=>translate(p.text,c),c);
+ const mine=p.uid===user.uid,liked=likes.docs.some(d=>d.id===user.uid);
+ const again=()=>card(id,p,c);
+ const report=text=>addDoc(collection(db,'reports'),{by:user.uid,postId:id,text,at:serverTimestamp()}).then(()=>alert('Reported'));
+ btn((liked?'❤️ ':'🤍 ')+likes.size,async()=>{
+  const r=doc(db,'posts',id,'likes',user.uid);
+  await (liked?deleteDoc(r):setDoc(r,{on:true}));again();
+ },c);
+ if(mine||boss)btn('Delete',async()=>{if(confirm('Delete this post?')){await deleteDoc(doc(db,'posts',id));c.remove()}},c);
+ if(!mine)btn('Report',()=>report(p.text),c);
+ if(!mine&&p.name!=='Anonymous')btn('🚫 Block',async()=>{if(await block(p.uid,p.name))feed()},c);
+ comments.docs.sort((a,b)=>(a.data().at?.seconds||0)-(b.data().at?.seconds||0)).forEach(d=>{
+  const x=d.data(),row=el('p',x.name+': '+x.text+' ',c,{className:'dim'});
+  if(x.uid===user.uid||boss)btn('✕',async()=>{await deleteDoc(d.ref);again()},row);
+  else btn('⚑',()=>report('Comment: '+x.text),row);
+ });
+ const input=field('Write a kind comment','text',c);input.maxLength=500;
+ btn('Comment',async()=>{
+  if(!input.value.trim())return;
+  await addDoc(collection(db,'posts',id,'comments'),{uid:user.uid,name:user.displayName,text:input.value.trim(),at:serverTimestamp()});
+  again();
+ },c);
+}
+
+function wellness(){
+ screen();inspire(el('div'));el('h2','How are you feeling?');
+ const note=el('textarea','',app,{placeholder:'Optional note'});
+ ['😢','😕','😐','🙂','😄'].forEach(e=>btn(e,()=>{save('moods',[...load('moods'),{e,note:note.value,d:new Date().toLocaleDateString()}]);wellness()}));
+ load('moods').slice(-5).reverse().forEach(m=>el('p',m.e+' '+m.d+' '+m.note,app,{className:'dim'}));
+ el('h2','Breathe');
+ const c=el('div','',app,{id:'circle'}),say=el('p','Box breathing: 4 seconds each');
+ btn('Start',()=>{
+  clearInterval(timer);let i=0;
+  const step=()=>{const k=i++%4;say.textContent=['Breathe in','Hold','Breathe out','Hold'][k];if(k%2===0)c.style.transform=k?'scale(1)':'scale(1.5)'};
+  step();timer=setInterval(step,4000);
+ });
+ el('h2','Coping tips');
+ [['Panic','Breathe out slowly. Name five things you can see.'],['Stress','Take a short walk and pick one next step.'],['Anxiety','Slow your breathing and tell someone you trust.'],['Sleep','Dim the lights and put the phone away.']].forEach(([t,x])=>el('p',t+': '+x));
+}
+
+function journal(){
+ screen();goals(el('div'));el('h2','Journal');
+ const box=el('textarea','',app,{placeholder:'Write how you feel',rows:4});
+ btn('Save',()=>{if(box.value.trim()){save('notes',[...load('notes'),{t:box.value.trim(),d:new Date().toLocaleString()}]);journal()}},app,'main');
+ load('notes').reverse().forEach(n=>{const c=el('div','',app,{className:'card'});el('span',n.d,c,{className:'dim'});el('p',n.t,c)});
+}
+
+async function profile(){
+ screen();el('h2','@'+user.displayName,app,{className:boss?'founder':''});
+ const x=(await getDoc(doc(db,'users',user.uid))).data()||{};
+ const name=field('Your name'),bio=el('textarea','',app,{placeholder:'Short bio',maxLength:200});
+ name.value=x.name||'';bio.value=x.bio||'';
+ btn('Save profile',async()=>{await setDoc(doc(db,'users',user.uid),{username:user.displayName,name:name.value,bio:bio.value,emoji:x.emoji||'🙂'});alert('Saved')},app,'main');
+ const socials=(await getDoc(doc(db,'socials',user.uid))).data()||{};
+ el('p','Social handles (friends only)');
+ const links=['Instagram','TikTok','X','WhatsApp'].map(k=>{const i=field(k);i.value=socials[k]||'';return [k,i]});
+ btn('Save handles',async()=>{await setDoc(doc(db,'socials',user.uid),Object.fromEntries(links.map(([k,i])=>[k,i.value.trim()])));alert('Saved')});
+ btn('📷 Change photo',()=>pick(240,async data=>{try{await setDoc(doc(db,'photos',user.uid),{data});photos={};profile()}catch(e){alert(e.code)}}));
+ btn('✏️ Change username (once every 7 days)',rename);
+ photo(user.uid).then(src=>{if(src)app.prepend(pic(src,90))});
+ if(boss)btn('✔️ Founder dashboard',dashboard,app,'main');
+ btn('Privacy Policy',privacy);
+ btn('Log out',()=>signOut(auth));
+ el('h3','Blocked users');
+ (await blockDocs()).filter(d=>d.data().by===user.uid).forEach(d=>btn('Unblock '+d.data().name,async()=>{await deleteDoc(d.ref);profile()}));
+ btn('Delete my account',removeAccount).style.cssText='display:block;margin-top:30px;color:#ff8a80';
+}
+
+function privacy(){
+ screen('Privacy Policy');
+ ['Calm Mind is run by Oyegbesan Oluwatoyin, for adults 18 and older. It is peer support, not medical care.',
+ 'Google Firebase stores your email, username, profile, posts, comments, likes, friends, chat messages, block list and reports. It also stores photos, statuses, voice notes, social handles and online status. Mood, journal and goals stay in this browser. Translated text goes to MyMemory; verses come from bible-api.com and alquran.cloud; fonts or scripts may come from Google. GitHub delivers the app and receives technical data such as your IP address.',
+ 'Signed-in users can see profiles, posts and comments. Chats are for friends. The founder reviews reports and can technically access stored data.',
+ 'We do not sell your data. To see, correct or delete your data or account, email oyegbesanoluwatoyin1@gmail.com.'].forEach(t=>el('p',t));
+ btn('Back',()=>user?profile():login());
+}
+
+const blockDocs=async()=>(await getDocs(query(collection(db,'blocks'),where('users','array-contains',user.uid)))).docs;
+const pair=id=>[user.uid,id].sort().join('_');
+
+async function block(other,name){
+ if(!confirm('Block '+name+'?'))return false;
+ await setDoc(doc(db,'blocks',user.uid+'_'+other),{by:user.uid,other,users:[user.uid,other],name});
+ await deleteDoc(doc(db,'friends',pair(other))).catch(()=>{});
+ return true;
+}
+
+function friends(){
+ screen('Friends');
+ const who=field('Search by exact username'),found=el('div');
+ btn('Search',async()=>{
+  const name=who.value.trim();found.textContent='';
+  let id=(await getDoc(doc(db,'usernames',name.toLowerCase()||'-'))).data()?.uid;
+  if(!id)id=(await getDocs(query(collection(db,'users'),where('username','==',name)))).docs[0]?.id;
+  if(!id||id===user.uid)return el('p','No one found',found);
+  btn('Add '+name,async()=>{
+   const users=[user.uid,id].sort();
+   try{
+    await setDoc(doc(db,'friends',pair(id)),{users,from:user.uid,to:id,status:'pending',names:{[user.uid]:user.displayName,[id]:name}});
+    friends();
+   }catch(e){alert('Already requested, already friends, or not allowed')}
+  },found,'main');
+ },app,'main');
+ const list=el('div');
+ stop=onSnapshot(query(collection(db,'friends'),where('users','array-contains',user.uid)),s=>{
+  list.textContent='';
+  if(s.empty)el('p','No friends yet',list,{className:'dim'});
+  s.forEach(d=>{
+   const f=d.data(),other=f.users.find(i=>i!==user.uid),name=f.names[other];
+   const c=el('div','',list,{className:'card'});el('b','@'+name+' ',c);
+   if(f.status==='accepted')btn('💬 Chat',()=>chat(d.id,other,name),c);
+   else if(f.to===user.uid)btn('Accept',()=>updateDoc(d.ref,{status:'accepted'}),c);
+   else el('span','Request sent ',c,{className:'dim'});
+   btn('Remove',async()=>{if(confirm('Remove '+name+'?'))await deleteDoc(d.ref)},c);
+   btn('🚫 Block',()=>block(other,name),c);
+  });
+ },e=>alert(e.code));
+}
+
+function chat(id,other,name){
+ screen('@'+name);
+ btn('← Friends',friends);
+ const state=el('p','',app,{className:'dim'});
+ getDoc(doc(db,'status',other)).then(d=>{const x=d.data();state.textContent=x?.online&&Date.now()-x.at?.toMillis()<150000?'🔵 online':'⚪ offline'}).catch(()=>{});
+ btn('View profile',()=>view(other));
+ const list=el('div'),box=el('textarea','',app,{placeholder:'Message',maxLength:1000});
+ btn('Send',async()=>{
+  const text=box.value.trim();if(!text)return;
+  box.value='';
+  await addDoc(collection(db,'friends',id,'messages'),{from:user.uid,text,at:serverTimestamp()});
+ },app,'main');
+ btn('🎤 Record / stop (30s max)',()=>record(id));
+ stop=onSnapshot(query(collection(db,'friends',id,'messages'),orderBy('at')),s=>{
   list.textContent='';
   s.forEach(d=>{
-   const c=d.data(),row=make('p',c.name+': '+c.text+' ',list),own=c.uid===auth.currentUser.uid;
-   const x=make('button',own?'Delete':'Report',row);
-   x.onclick=()=>own?deleteDoc(d.ref).catch(fail):report(x,id,'Comment: '+c.text);
+   const m=d.data(),mine=m.from===user.uid;
+   const row=el('p',(mine?'You: ':name+': ')+m.text+' ',list,{className:'card'});
+   if(m.audio)el('audio','',row,{controls:true,src:m.audio});
+   if(!mine&&!m.audio)btn('🌐',()=>translate(m.text,row),row);
+   if(!mine)btn('⚑',async()=>{await addDoc(collection(db,'reports'),{by:user.uid,postId:id,text:'Chat: '+m.text,at:serverTimestamp()});alert('Reported')},row);
   });
- },fail);
- return {card,off:()=>{a();b();card.remove()}};
+  scrollTo(0,document.body.scrollHeight);
+ },e=>alert(e.code));
 }
-function close(){
- if(stop)stop();stop=null;
- cards.forEach(c=>c.off());cards.clear();
-}
-$('copen').onclick=()=>{
- close();$('com').style.display='block';
- stop=onSnapshot(query(collection(db,'posts'),orderBy('at','desc'),limit(30)),s=>{
-  s.docChanges().forEach(ch=>{
-   const id=ch.doc.id;
-   if(ch.type==='removed'){cards.get(id)?.off();cards.delete(id)}
-   else if(!cards.has(id)){
-    const c=build(id,ch.doc.data());cards.set(id,c);
-    $('feed').insertBefore(c.card,$('feed').children[ch.newIndex]||null);
-   }
-  });
- },fail);
-};
-$('cclose').onclick=()=>{close();$('com').style.display='none'};
-$('csend').onclick=async()=>{
- const text=$('ctext').value.trim();
- if(!text)return;
- try{
-  await addDoc(collection(db,'posts'),{uid:auth.currentUser.uid,name:who(),text,at:serverTimestamp()});
-  $('ctext').value='';$('cmsg').textContent='';
- }catch(e){fail(e)}
-   };
-</script>
-<button id="popen" style="position:fixed;top:46px;left:12px;z-index:3">My profile</button>
-<div id="prof" style="display:none;position:fixed;inset:0;z-index:10;background:#eef4ff;overflow:auto;padding:70px 18px 30px">
-<button id="pclose">← Back</button>
-<h2>My profile</h2>
-<div id="pav" style="font-size:64px">🙂</div>
-<p id="puser"></p>
-<select id="pemoji"><option>🙂</option><option>🌿</option><option>🌻</option><option>🦋</option><option>🌙</option><option>⭐</option></select><br><br>
-<input id="pname" placeholder="Your name" maxlength="50" style="width:100%;box-sizing:border-box;padding:14px;margin-bottom:8px">
-<textarea id="pbio" rows="3" maxlength="200" placeholder="A short bio"></textarea>
-<button class="btn" id="psave">Save profile</button>
-<p id="pmsg"></p>
-</div>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const fail=e=>$('pmsg').textContent=e.code||e.message;
-$('popen').onclick=async()=>{
- $('prof').style.display='block';
- $('pmsg').textContent='';$('pname').value='';$('pbio').value='';$('pemoji').value='🙂';$('pav').textContent='🙂';
- $('puser').textContent='@'+(auth.currentUser.displayName||'member');
- $('psave').disabled=true;
- try{
-  const s=await getDoc(doc(db,'users',auth.currentUser.uid));
-  if(s.exists()){
-   const p=s.data();
-   $('pname').value=p.name;$('pbio').value=p.bio;$('pemoji').value=p.emoji;$('pav').textContent=p.emoji;
-  }
-  $('psave').disabled=false;
- }catch(e){fail(e)}
-};
-$('pemoji').onchange=()=>$('pav').textContent=$('pemoji').value;
-$('pclose').onclick=()=>$('prof').style.display='none';
-$('psave').onclick=()=>setDoc(doc(db,'users',auth.currentUser.uid),{username:auth.currentUser.displayName||'member',name:$('pname').value.trim(),bio:$('pbio').value.trim(),emoji:$('pemoji').value})
- .then(()=>$('pmsg').textContent='Saved ✓').catch(fail);
-</script>
-  <button id="fopen" style="position:fixed;top:46px;left:135px;z-index:3">Friends</button>
-<div id="fr" style="display:none;position:fixed;inset:0;z-index:10;background:#eef4ff;overflow:auto;padding:70px 18px 30px">
-<button id="fclose">← Back</button>
-<h2>Friends</h2>
-<input id="fname" placeholder="Exact username" style="width:100%;box-sizing:border-box;padding:14px">
-<button class="btn" id="ffind">Search</button>
-<p id="fmsg"></p>
-<div id="fresults"></div>
-<div id="flist"></div>
-</div>
-<div id="chat" style="display:none;position:fixed;inset:0;z-index:11;background:#eef4ff;overflow:auto;padding:70px 18px 30px">
-<button id="cback">← Back</button>
-<h2 id="chead"></h2>
-<div id="msgs"></div>
-<textarea id="mtext" rows="2" maxlength="1000" placeholder="Message"></textarea>
-<button class="btn" id="msend">Send</button>
-</div>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,addDoc,setDoc,updateDoc,deleteDoc,getDocs,doc,query,where,orderBy,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const say=t=>$('fmsg').textContent=t;
-const fail=e=>{say(e.code||e.message);alert(e.code||e.message)};
-const make=(tag,text,parent)=>{const el=document.createElement(tag);el.textContent=text;parent.appendChild(el);return el};
-let stopList,stopChat,chatId;
-function closeChat(){if(stopChat)stopChat();stopChat=null;$('chat').style.display='none'}
-$('cback').onclick=closeChat;
-$('fclose').onclick=()=>{if(stopList)stopList();$('fr').style.display='none'};
-$('fopen').onclick=()=>{
- const uid=auth.currentUser.uid;
- $('fr').style.display='block';say('');$('fresults').textContent='';
- if(stopList)stopList();
- stopList=onSnapshot(query(collection(db,'friends'),where('users','array-contains',uid)),s=>{
-  $('flist').textContent='';
-  s.forEach(d=>{
-   const f=d.data(),other=f.users.find(u=>u!==uid),name=f.names[other];
-   const card=make('div','',$('flist'));card.className='card';
-       card.dataset.uid=other;
-   make('b','@'+name+' ',card);
-   if(f.status==='accepted'){
-    make('button','Chat',card).onclick=()=>openChat(d.id,name);
-   }else if(f.to===uid){
-    make('button','Accept',card).onclick=()=>updateDoc(d.ref,{status:'accepted'}).catch(fail);
-   }else make('span','Request sent ',card);
-   make('button',f.status==='accepted'?'Unfriend':'Remove',card).onclick=()=>deleteDoc(d.ref).catch(fail);
-  });
- },fail);
-};
-$('ffind').onclick=async()=>{
- try{
-  const uid=auth.currentUser.uid;
-  const s=await getDocs(query(collection(db,'users'),where('username','==',$('fname').value.trim())));
-  $('fresults').textContent='';say(s.empty?'No one found':'');
-  s.forEach(d=>{
-   if(d.id===uid)return;
-   const p=d.data(),card=make('div','',$('fresults'));card.className='card';
-   make('b',p.emoji+' '+p.name+' @'+p.username+' ',card);
-   make('button','Add friend',card).onclick=()=>{
-    const users=[uid,d.id].sort();
-    setDoc(doc(db,'friends',users.join('_')),{users,from:uid,to:d.id,status:'pending',names:{[uid]:auth.currentUser.displayName||'member',[d.id]:p.username}})
-     .then(()=>say('Request sent')).catch(()=>say('Already requested or friends'));
-   };
-  });
- }catch(e){fail(e)}
-};
-function openChat(id,name){
- closeChat();chatId=id;
-   $('chat').dataset.id=id;
- $('chat').style.display='block';$('chead').textContent='@'+name;$('msgs').textContent='';
- stopChat=onSnapshot(query(collection(db,'friends',id,'messages'),orderBy('at')),s=>{
-  $('msgs').textContent='';
-  s.forEach(d=>{
-   const m=d.data(),mine=m.from===auth.currentUser.uid;
-   const row=make('div',(mine?'You: ':name+': ')+m.text+' ',$('msgs'));row.className='card';
-       if(m.audio){const a=make('audio','',row);a.controls=true;a.src=m.audio}
-   if(!mine){const b=make('button','Report',row);b.onclick=()=>addDoc(collection(db,'reports'),{by:auth.currentUser.uid,postId:id,text:'Chat: '+m.text,at:serverTimestamp()}).then(()=>b.textContent='Reported').catch(fail)}
-  });
-  $('chat').scrollTop=$('chat').scrollHeight;
- },fail);
-}
-$('msend').onclick=()=>{
- const text=$('mtext').value.trim();if(!text)return;
- $('mtext').value='';
- addDoc(collection(db,'friends',chatId,'messages'),{from:auth.currentUser.uid,text,at:serverTimestamp()}).catch(fail);
-};
-</script>
-  <script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const button=(text,parent)=>{const b=document.createElement('button');b.textContent=text;parent.appendChild(b);return b};
 
-const mic=button('🎤 Record',$('chat'));
-let rec;
-mic.onclick=async()=>{
- if(rec){if(rec.state==='recording')rec.stop();return}
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const id=$('chat').dataset.id,parts=[];
-  rec=new MediaRecorder(stream,{audioBitsPerSecond:24000});
-  rec.ondataavailable=e=>parts.push(e.data);
-  rec.onstop=()=>{
-   stream.getTracks().forEach(t=>t.stop());
-   const reader=new FileReader();
-   reader.onload=()=>addDoc(collection(db,'friends',id,'messages'),{from:auth.currentUser.uid,text:'🎤 Voice note',audio:reader.result,at:serverTimestamp()}).catch(e=>alert(e.code));
-   reader.readAsDataURL(new Blob(parts,{type:rec.mimeType}));
-   rec=null;mic.textContent='🎤 Record';
-  };
-  rec.start();mic.textContent='⏹ Stop and send';
-  const current=rec;
-  setTimeout(()=>{if(current.state==='recording')current.stop()},30000);
- }catch(e){alert('Microphone: '+e.message)}
-};
-$('cback').addEventListener('click',()=>{if(rec&&rec.state==='recording')rec.stop()});
-
-const lang=document.createElement('select');
-[['en','English'],['fr','French'],['yo','Yoruba'],['ha','Hausa'],['ig','Igbo'],['ar','Arabic'],['es','Spanish'],['pt','Portuguese']].forEach(([v,n])=>lang.add(new Option('Translate to '+n,v)));
-$('com').insertBefore(lang,$('feed'));
-const lang2=lang.cloneNode(true);
-$('chat').insertBefore(lang2,$('msgs'));
-
-function addTranslate(card,getText,pick){
- const b=button('🌐 Translate',card),out=document.createElement('div');
- card.appendChild(out);
- b.onclick=async()=>{
-  out.textContent='Translating…';
-  try{
-   const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(getText().slice(0,450))+'&langpair=Autodetect|'+pick.value);
-   const d=await r.json();
-   out.textContent=d.responseStatus==200?d.responseData.translatedText:'Could not translate';
-  }catch(e){out.textContent='Could not translate'}
- };
-}
-const watch=(box,fn)=>new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(n=>{if(n.className==='card')fn(n)}))).observe(box,{childList:true});
-watch($('feed'),card=>addTranslate(card,()=>card.querySelector('p').textContent,lang));
-watch($('msgs'),row=>{
- if(row.querySelector('audio'))return;
- const raw=row.firstChild.textContent;
- addTranslate(row,()=>raw.slice(raw.indexOf(': ')+2),lang2);
-});
-</script>
-  <script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,doc,setDoc,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const seen=new Map(),stops=new Map();
-
-function beat(){
- const u=auth.currentUser;
- if(u)setDoc(doc(db,'status',u.uid),{online:!document.hidden,at:serverTimestamp()}).catch(()=>{});
-}
-function paint(){
- document.querySelectorAll('.dot').forEach(d=>{
-  const s=seen.get(d.dataset.uid);
-  const on=s&&s.online&&s.at&&Date.now()-s.at.toMillis()<150000;
-  d.style.background=on?'#1e7bff':'#a0a7b4';
-  d.title=on?'Online':'Offline';
- });
-}
-new MutationObserver(()=>{
- $('flist').querySelectorAll('.card').forEach(card=>{
-  const id=card.dataset.uid;
-  if(!id||card.querySelector('.dot')||![...card.querySelectorAll('button')].some(b=>b.textContent==='Chat'))return;
-  const d=document.createElement('span');
-  d.className='dot';d.dataset.uid=id;
-  d.style.cssText='display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:8px;vertical-align:middle';
-  card.prepend(d);
-  if(!stops.has(id))stops.set(id,onSnapshot(doc(db,'status',id),s=>{seen.set(id,s.data());paint()},()=>stops.delete(id)));
-  paint();
- });
-}).observe($('flist'),{childList:true});
-onAuthStateChanged(auth,()=>{stops.forEach(s=>s());stops.clear();seen.clear();beat()});
-document.addEventListener('visibilitychange',beat);
-setInterval(()=>{if(!document.hidden)beat();paint()},60000);
-
-const add=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.style.cssText='display:block;margin-top:10px';b.onclick=fn;$('gate').appendChild(b)};
-add('Forgot password?',async()=>{
- const email=$('em').value.trim();
- if(!email)return $('msg').textContent='Type your email first, then tap Forgot password';
- try{
-  await sendPasswordResetEmail(auth,email);
-  $('msg').textContent='If that email has an account, a reset link is on its way. Check spam too.';
- }catch(e){$('msg').textContent=e.code}
-});
-add('Forgot email?',()=>$('msg').textContent='Try your other email addresses with Forgot password, or contact the person who invited you to Calm Mind.');
-                   </script>
-  <style>
-body{background:#fff}
-main{padding:12px 16px 30px;max-width:420px}
-.sos{top:10px!important;left:16px;right:16px;margin:auto;max-width:420px;background:#fdecec;color:#b3261e;border:1px solid #f3b9b6;border-radius:10px;padding:12px}
-#top{padding:64px 16px 0;max-width:420px;margin:auto}
-#top nav{position:static;box-shadow:none;border-radius:0;padding:0;border:0;border-bottom:1px solid #e3e6ee;background:none}
-#top nav button{border-radius:0;border-bottom:2px solid transparent;padding:8px 2px;font-size:12px}
-#top nav button.on{background:none;color:#2f6fe0;border-bottom-color:#2f6fe0}
-nav button::before{display:block;font-size:19px;margin-bottom:3px}
-nav button:nth-child(1)::before{content:'🙂'}
-nav button:nth-child(2)::before{content:'🌬️'}
-nav button:nth-child(3)::before{content:'📓'}
-nav button:nth-child(4)::before{content:'🔍'}
-nav button:nth-child(5)::before{content:'🎯'}
-#row{display:flex;gap:6px;margin-top:10px}
-#row button{position:static!important;flex:1;padding:8px 2px;background:#f4f6fa;border:1px solid #e3e6ee;border-radius:10px;font-size:12px;color:#334}
-h2{font-size:16px;font-weight:600}
-.card{background:#f4f6fa;box-shadow:none;border-radius:10px;padding:12px}
-.btn{background:#fff;color:#223;border:1px solid #ccd2e0;border-radius:10px}
-.btn[onclick^="addMood"]{width:18%;font-size:24px;padding:10px 0;background:#f4f6fa}
-#circle{background:#dbe8ff;box-shadow:none}
-</style>
-<script>
-(()=>{
- const top=document.createElement('div'),row=document.createElement('div');
- top.id='top';row.id='row';
- top.append(document.getElementById('nav'),row);
- document.body.prepend(top);
- const place=()=>['copen','fopen','popen','out'].forEach(id=>{
-  const b=document.getElementById(id);
-  if(b&&b.parentNode!==row)row.appendChild(b);
- });
- place();
- addEventListener('load',place);
-})();
-</script>
-  <button id="nopen" style="position:fixed;bottom:12px;right:12px;z-index:4;padding:12px;border-radius:20px">🔔 0</button>
-<div id="nbox" style="display:none;position:fixed;inset:0;z-index:12;background:#eef4ff;overflow:auto;padding:70px 18px 30px">
-<button id="nclose">← Back</button>
-<h2>Notifications</h2>
-<label><input type="checkbox" id="non"> Turn on phone notifications</label>
-<div id="nlist"></div>
-</div>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,query,where,orderBy,limit,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-let data,key,stops=[],quiet=0;
-const save=()=>localStorage.setItem(key,JSON.stringify(data));
-function draw(){
- $('nopen').textContent='🔔 '+data.unread;
- $('nlist').textContent='';
- data.list.forEach(t=>{const d=document.createElement('div');d.className='card';d.textContent=t;$('nlist').appendChild(d)});
-}
-function note(id,text){
- if(data.seen[id])return;
- data.seen[id]=1;
- if(Date.now()>quiet){
-  data.list=[text,...data.list].slice(0,50);data.unread++;
-  if(data.on&&window.Notification&&Notification.permission==='granted')
-   navigator.serviceWorker.ready.then(r=>r.showNotification('Calm Mind',{body:text}));
- }
- save();draw();
-}
-const watch=(q,fn)=>stops.push(onSnapshot(q,s=>s.docChanges().forEach(c=>{if(c.type!=='removed')fn(c.doc)}),()=>{}));
-onAuthStateChanged(auth,u=>{
- stops.forEach(s=>s());stops=[];
- $('nopen').style.display=u?'':'none';$('nbox').style.display='none';
- if(!u)return;
- key='notes_'+u.uid;
- const old=localStorage.getItem(key);
- data=old?JSON.parse(old):{seen:{},list:[],unread:0,on:false};
- quiet=old?0:Date.now()+6000;
- $('non').checked=data.on;save();draw();
- watch(query(collection(db,'posts'),orderBy('at','desc'),limit(20)),d=>{
-  if(d.data().uid!==u.uid)note('p'+d.id,d.data().name+' shared a new post');
- });
- const mine=new Set();
- watch(query(collection(db,'posts'),where('uid','==',u.uid),limit(20)),d=>{
-  if(mine.has(d.id))return;mine.add(d.id);
-  watch(collection(db,'posts',d.id,'likes'),async l=>{
-   if(l.id===u.uid)return;
-   const p=await getDoc(doc(db,'users',l.id));
-   note('l'+d.id+l.id,(p.exists()?p.data().username:'Someone')+' liked your post');
-  });
-  watch(collection(db,'posts',d.id,'comments'),c=>{
-   if(c.data().uid!==u.uid)note('c'+c.id,c.data().name+' commented on your post');
-  });
- });
- watch(query(collection(db,'friends'),where('users','array-contains',u.uid)),d=>{
-  const f=d.data();
-  if(f.status==='pending'&&f.to===u.uid)note('f'+d.id,f.names[f.from]+' sent you a friend request');
- });
-});
-$('nopen').onclick=()=>{data.unread=0;save();draw();$('nbox').style.display='block'};
-$('nclose').onclick=()=>$('nbox').style.display='none';
-$('non').onchange=async()=>{
- if($('non').checked&&(!window.Notification||await Notification.requestPermission()!=='granted')){
-  $('non').checked=false;alert('Notifications are not allowed on this browser');
- }
- data.on=$('non').checked;save();
-};
-</script>
-  <div id="brand"><span>🌿</span> Calm mind</div>
-<style>
-:root{color-scheme:dark}
-#brand{position:fixed;top:0;left:0;right:0;height:54px;z-index:29;display:flex;align-items:center;gap:8px;padding:0 16px;background:#1f1f1e;font-weight:600;font-size:17px;color:#f1f0ea}
-#brand span{width:30px;height:30px;border-radius:50%;background:#123f38;display:flex;align-items:center;justify-content:center}
-body,#gate,#com,#fr,#chat,#prof,#nbox{background:#1f1f1e!important;color:#f1f0ea!important}
-.sos{top:58px!important;background:#4a1f1f!important;color:#ffb4ab!important;border-color:#7a3333!important}
-#top{padding-top:112px!important}
-#gate,#com,#fr,#chat,#prof,#nbox{padding-top:114px!important}
-#top nav{border-color:#3a3a37!important}
-nav button{color:#a8a79f!important}
-#top nav button.on{color:#6ea8fe!important;border-bottom-color:#6ea8fe!important}
-#row button,.card,.moods button,button:not(.sos):not(#nav button){background:#2a2a28!important;color:#f1f0ea!important;border:1px solid #3a3a37!important;border-radius:10px}
-.btn{padding:12px 16px}
-.moods button.sel{border:2px solid #6ea8fe!important}
-input,textarea,select{background:#2a2a28!important;color:#f1f0ea!important;border:1px solid #4a4a46!important;border-radius:10px}
-.muted{color:#a8a79f!important}
-#circle{background:#1d3557!important}
-#feed .card{border-radius:14px!important}
-#feed .card>b::before{content:attr(data-i);display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#1d3557;color:#9cc2ff;font-size:12px;margin-right:8px}
-</style>
-<script>
-new MutationObserver(()=>document.querySelectorAll('#feed .card>b').forEach(b=>b.dataset.i=b.textContent.slice(0,2).toUpperCase())).observe(document.getElementById('feed'),{childList:true});
-</script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
-<div id="hd"><i class="ti ti-leaf"></i><b>Calm mind</b><button id="hbell"><i class="ti ti-bell"></i></button></div>
-<div id="dock"></div>
-<style>
-:root{color-scheme:dark}
-body,#gate,#com,#fr,#chat,#prof,#nbox{background:#1a1a1a!important;color:#f2f2f2!important}
-#top,#brand,#bar,#nav,#out,#copen,#fopen,#popen,#nopen,#cclose{display:none!important}
-main{padding:68px 16px 100px!important}
-#gate,#com,#fr,#chat,#prof,#nbox{padding:72px 16px 100px!important}
-#hd{position:fixed;top:0;left:0;right:0;height:58px;z-index:29;background:#1a1a1a;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:17px}
-#hd>i{background:#0f2b26;color:#2ec4a0;border-radius:50%;padding:8px}
-#hd button{margin:0 50px 0 auto;width:40px;height:40px}
-.sos{top:9px!important;left:auto!important;right:12px!important;margin:0!important;width:40px;height:40px;padding:0!important;border-radius:50%!important;font-size:0!important;background:#3d1f1f!important;border:0!important;z-index:30!important}
-.sos::after{content:'📞';font-size:17px}
-#dock{position:fixed;bottom:0;left:0;right:0;z-index:15;display:flex;background:#222;border-top:1px solid #333}
-#dock button{flex:1;background:none!important;border:0!important;color:#999!important;font-size:11px;padding:9px 0}
-#dock button.on{color:#6ea8fe!important}
-#dock i{display:block;font-size:21px}
-.card{background:#1f1f1f!important;border:1px solid #333!important;border-radius:14px!important;box-shadow:none!important;color:#f2f2f2}
-button:not(.sos){background:#1f1f1f!important;color:#f2f2f2!important;border:1px solid #444!important;border-radius:10px;padding:8px 12px}
-input,textarea,select{background:#222!important;color:#fff!important;border:1px solid #3a3a3a!important;border-radius:10px;padding:12px;box-sizing:border-box}
-.g2{display:flex;gap:8px}.g2>*{flex:1;text-align:center}
-.faces{display:flex;justify-content:space-between}
-.faces button{border:0!important;font-size:26px;padding:4px!important}
-#feed .card>b::before{content:attr(data-i);display:inline-block;width:38px;line-height:38px;text-align:center;border-radius:50%;background:#26233d;color:#a99cf0;font-size:12px;margin-right:10px}
-#feed .card>button{border:0!important}
-#people{display:flex;gap:10px;overflow-x:auto}
-#people .card{min-width:140px}
-</style>
-<script>
-(()=>{
-const $=id=>document.getElementById(id);
-const quotes={Quote:'This too shall pass. Breathe, and take the next right step.',Bible:'Come to me, all you who labor and are heavily burdened, and I will give you rest. (Matthew 11:28, WEB)',Quran:'Indeed, with hardship comes ease. (94:6)'};
-window.me='friend';
-window.go=t=>{['cclose','cback','fclose','pclose','nclose'].forEach(i=>$(i)?.click());tab=t;render()};
-window.openIt=id=>{go(5);$(id)?.click();mark(id==='copen'?3:id==='popen'?4:0)};
-window.quick=e=>{const m=get('moods');m.push({e,d:new Date().toLocaleString()});set('moods',m);alert('Mood saved')};
-const home=()=>`<h3>Hello, ${me.replace(/</g,'&lt;')}</h3><div class="card">${Object.keys(quotes).map(k=>`<button onclick="document.getElementById('q').textContent=quotes['${k}']">${k}</button> `).join('')}<p id="q">${quotes.Quote}</p></div>
-<div class="card"><b>Quick mood check</b><div class="faces">${['😔','😕','😐','🙂','😄'].map(e=>`<button onclick="quick('${e}')">${e}</button>`).join('')}</div></div>
-<div class="g2"><div class="card" onclick="go(1)"><i class="ti ti-wind"></i><br>Breathe</div><div class="card" onclick="go(2)"><i class="ti ti-notebook"></i><br>Journal</div></div>
-<div class="g2"><div class="card" onclick="go(4)">🎯<br>Goals</div><div class="card" onclick="openIt('fopen')">💬<br>Friends & chat</div></div>
-<div class="card" onclick="go(3)"><b>Coping tips</b><p>Panic · Stress · Anxiety · Sleep</p></div>`;
-window.quotes=quotes;
-const old=render;
-render=()=>{
- if(tab===5){clearInterval(timer);clearTimeout(timer);app.innerHTML=home()}else old();
- mark({5:0,0:1,1:2}[tab]);
-};
-const items=[['home','Home',()=>go(5)],['chart-line','Mood',()=>go(0)],['wind','Breathe',()=>go(1)],['users','Community',()=>openIt('copen')],['user','Profile',()=>openIt('popen')]];
-items.forEach(([i,t,f])=>{const b=document.createElement('button');b.innerHTML=`<i class="ti ti-${i}"></i>${t}`;b.onclick=f;$('dock').appendChild(b)});
-function mark(n){[...$('dock').children].forEach((b,i)=>b.classList.toggle('on',i===n))}
-$('hbell').onclick=()=>openIt('nopen');
-go(5);
-})();
-</script>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,getDocs,query,limit} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const make=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
-$('com').querySelector('h2').textContent='Discover';
-const h=make('h3','People to connect with',$('com')),row=make('div','',$('com'));
-row.id='people';
-$('com').insertBefore(h,$('feed'));$('com').insertBefore(row,$('feed'));
-const out=make('button','Log out',$('prof'));
-out.onclick=()=>{$('pclose').click();$('out').click()};
-$('copen').addEventListener('click',async()=>{
- const s=await getDocs(query(collection(db,'users'),limit(10)));
- row.textContent='';
- s.forEach(d=>{
-  if(d.id===auth.currentUser.uid)return;
-  const p=d.data(),c=make('div','',row);c.className='card';
-  make('h3',p.emoji,c);make('b',p.name||p.username,c);make('p',p.bio,c);
-  make('button','Connect',c).onclick=()=>{openIt('fopen');$('fname').value=p.username;$('ffind').click()};
- });
-});
-new MutationObserver(()=>$('feed').querySelectorAll(':scope>.card>b').forEach(b=>b.dataset.i=b.textContent.slice(0,2).toUpperCase())).observe($('feed'),{childList:true});
-onAuthStateChanged(auth,u=>{if(u){window.me=u.displayName||'friend';go(5)}});
-</script>
- <style>
-.me{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.me .grow{flex:1}
-.av{width:48px;height:48px;border-radius:50%;background:#0f2b26;color:#2ec4a0;display:flex;align-items:center;justify-content:center;flex:none}
-.chips button{border-radius:99px!important;margin-right:6px}
-.chips button.on{background:#1b2c44!important;color:#6ea8fe!important}
-#say{font-family:Georgia,serif;font-size:17px;line-height:1.6}
-.grey{color:#999;font-size:13px}
-</style>
-<script>
-(()=>{
-const lines={
- Motivational:['Small steps still move you forward.','You have survived every hard day so far.','Rest is part of healing.'],
- Bible:['Come to me, all you who labor and are heavily burdened, and I will give you rest. (Matthew 11:28)','Yahweh is near to those who have a broken heart. (Psalm 34:18)'],
- Quran:['Indeed, with hardship comes ease. (94:6)','In the remembrance of Allah do hearts find rest. (13:28)']
-};
-const day=Math.floor(Date.now()/864e5);
-const today=k=>lines[k][day%lines[k].length];
-const safe=t=>String(t).replace(/</g,'&lt;');
-window.inspire=(b,k)=>{
- document.getElementById('say').textContent=today(k);
- b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
-};
-function streak(){
- const d=get('breathDays');let n=0,t=new Date();
- if(!d.includes(t.toDateString()))t.setDate(t.getDate()-1);
- while(d.includes(t.toDateString())){n++;t.setDate(t.getDate()-1)}
- return n;
-}
-app.addEventListener('click',e=>{
- if(tab!==1||!e.target.closest('button')||e.target.textContent==='Stop')return;
- const d=get('breathDays'),t=new Date().toDateString();
- if(!d.includes(t)){d.push(t);set('breathDays',d)}
-});
-const before=render;
-render=()=>{
- before();
- if(tab!==5)return;
- const name=window.me||'friend',m=get('moods').slice(-1)[0];
- const mood=m&&new Date(m.d).toDateString()===new Date().toDateString()?m.e:'Not yet';
- app.innerHTML=`<div class="me"><div class="av">${safe(name.slice(0,2).toUpperCase())}</div><div class="grow"><b>${safe(name)}</b><br><span class="grey">@${safe(name)}</span></div><button onclick="openIt('fopen')">🔍</button></div>
-<div class="card"><p class="grey">☀️ Daily inspiration</p><div class="chips">${Object.keys(lines).map((k,i)=>`<button class="${i?'':'on'}" onclick="inspire(this,'${k}')">${k}</button>`).join('')}</div><p id="say">${today('Motivational')}</p></div>
-<div class="g2"><div class="card" onclick="go(0)"><span class="grey">Today's mood</span><h2>${mood}</h2></div><div class="card" onclick="go(1)"><span class="grey">Breathing streak</span><h2>${streak()} days</h2></div></div>
-<div class="card"><p class="grey">People you may know</p><button onclick="openIt('copen')">See people</button></div>
-<div class="g2"><div class="card" onclick="go(2)">📓<br>Journal</div><div class="card" onclick="go(3)">🔍<br>Coping</div><div class="card" onclick="go(4)">🎯<br>Goals</div></div>
-<div class="card" onclick="openIt('fopen')">💬 Friends & chat</div>`;
-};
-new MutationObserver(list=>list.forEach(x=>x.addedNodes.forEach(card=>{
- if(card.className!=='card')return;
- const b=document.createElement('button');b.textContent='↗ Share';
- b.onclick=async()=>{
-  const text=card.querySelector('p').textContent+'\n'+location.origin+location.pathname;
-  if(!confirm('Share this post outside Calm Mind?'))return;
-  try{
-   if(navigator.share)await navigator.share({text});
-   else{await navigator.clipboard.writeText(text);alert('Copied')}
-  }catch(e){}
- };
- card.insertBefore(b,card.querySelector('div'));
-}))).observe(document.getElementById('feed'),{childList:true});
-render();
-})();
-</script> 
-  <style>
-#prof>h2,#pav,#puser,#chead{display:none}
-.round{width:56px;height:56px;border-radius:50%;background:#9fe1cb;color:#085041;display:flex;align-items:center;justify-content:center;font-weight:600;flex:none}
-.line{display:flex;align-items:center;gap:12px}
-.line .grow{flex:1}
-.soft{color:#999;font-size:13px}
-#chat{padding-bottom:170px!important}
-#msgs .card.bub{width:fit-content;max-width:80%;padding:9px 14px;margin:8px 0}
-#msgs .card.mine{margin-left:auto;background:#1b2c44!important;color:#8fc0ff}
-#comp{position:fixed;left:0;right:0;bottom:60px;display:flex;gap:8px;padding:10px;background:#1a1a1a;border-top:1px solid #333}
-#comp textarea{flex:1;min-width:0;margin:0}
-#comp button{border-radius:99px!important;font-size:12px}
-</style>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const el=(tag,cls,text,parent)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.appendChild(e);return e};
-const nets=['Instagram','TikTok','X','WhatsApp'];
-
-const view=el('div','card','',$('prof'));
-$('prof').insertBefore(view,$('pav'));
-const edit=el('div','','',$('prof'));edit.style.display='none';
-['pemoji','pname','pbio'].forEach(i=>edit.appendChild($(i)));
-const inputs=nets.map(n=>{const i=el('input','','',edit);i.placeholder=n+' (friends only)';return i});
-edit.append($('psave'),$('pmsg'));
-$('prof').insertBefore(edit,view.nextSibling);
-
-let me={},soc={},stops=[];
-function draw(){
- const u=auth.currentUser;if(!u)return;
- const name=me.name||u.displayName||'Member';
- view.textContent='';
- const top=el('div','line','',view);
- el('div','round',name.slice(0,2).toUpperCase(),top);
- const who=el('div','grow','',top);
- el('b','',name,who);
- el('div','soft','@'+(u.displayName||'member')+' · Member since '+new Date(u.metadata.creationTime).toLocaleDateString('en',{month:'short',year:'numeric'}),who);
- el('button','','↗',top).onclick=()=>{
-  const text='Find me on Calm Mind: @'+u.displayName+' '+location.origin+location.pathname;
-  navigator.share?navigator.share({text}).catch(()=>{}):navigator.clipboard.writeText(text).then(()=>alert('Copied'));
- };
- el('p','',me.bio||'No bio yet',view);
- el('p','soft','Social handles (friends only)',view);
- nets.forEach(n=>{if(soc[n]){const r=el('div','line','',view);el('span','grow',n,r);el('span','soft',soc[n],r)}});
- el('button','','✎ Edit profile',view).onclick=()=>{
-  edit.style.display='block';
-  inputs.forEach((i,k)=>i.value=soc[nets[k]]||'');
- };
-}
-$('psave').addEventListener('click',()=>{
- const data={};nets.forEach((n,k)=>data[n]=inputs[k].value.trim());
- setDoc(doc(db,'socials',auth.currentUser.uid),data).then(()=>edit.style.display='none').catch(e=>alert(e.code));
-});
-onAuthStateChanged(auth,u=>{
- stops.forEach(s=>s());stops=[];me={};soc={};edit.style.display='none';
- if(!u)return;
- stops=[onSnapshot(doc(db,'users',u.uid),s=>{me=s.data()||{};draw()}),
-  onSnapshot(doc(db,'socials',u.uid),s=>{soc=s.data()||{};draw()},()=>{})];
-});
-
-const head=el('div','line','',$('chat'));
-$('chat').prepend(head);
-head.appendChild($('cback'));$('cback').textContent='←';
-const pic=el('div','round','',head),info=el('div','grow','',head);
-const title=el('b','','',info),state=el('div','soft','',info);
-el('button','','📞',head).onclick=()=>alert('Voice calls are not ready yet');
-let fid,stop;
-new MutationObserver(()=>{
- const name=$('chead').textContent.slice(1);
- fid=$('chat').dataset.id.split('_').find(x=>x!==auth.currentUser.uid);
- title.textContent=name;pic.textContent=name.slice(0,2).toUpperCase();state.textContent='';
- if(stop)stop();
- stop=onSnapshot(doc(db,'status',fid),s=>{
-  const d=s.data();
-  state.textContent=d&&d.online&&d.at&&Date.now()-d.at.toMillis()<150000?'online':'offline';
- },()=>{});
-}).observe($('chead'),{childList:true});
-info.onclick=async()=>{
- try{
-  const d=(await getDoc(doc(db,'socials',fid))).data()||{};
-  alert(nets.filter(n=>d[n]).map(n=>n+': '+d[n]).join('\n')||'No social handles added');
- }catch(e){alert('Friends only')}
-};
-
-const comp=el('div','','',$('chat'));comp.id='comp';
-const mic=[...$('chat').querySelectorAll(':scope>button')].find(b=>b.textContent.startsWith('🎤'));
-comp.append($('mtext'),$('msend'));if(mic)comp.appendChild(mic);
-new MutationObserver(()=>$('msgs').querySelectorAll('.card:not(.bub)').forEach(row=>{
- const t=row.firstChild,mine=t.textContent.startsWith('You: ');
- t.textContent=t.textContent.slice(t.textContent.indexOf(': ')+2);
- row.classList.add('bub');if(mine)row.classList.add('mine');
-})).observe($('msgs'),{childList:true});
-</script>
- <style>
-#dock button{font-size:10px}
-.ban{background:#2b2417;color:#e0a83a;padding:10px;font-size:13px;border-radius:8px}
-.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.tag{border-radius:99px;padding:4px 12px;font-size:12px;background:#2a2a2a;color:#aaa}
-.tag.pub{background:#e1f5ee;color:#085041}
-.full{width:100%;margin:6px 0 16px}
-.dim{color:#999;font-size:13px}
-.pic{width:46px;height:46px;border-radius:50%;background:#eeedfe;color:#3c3489;display:flex;align-items:center;justify-content:center;flex:none}
-#msgs button,#feed button{border-radius:99px!important;font-size:12px}
-#msgs .card.mine{background:#eeedfe!important;color:#26215c!important}
-</style>
-<script>
-(()=>{
-const safe=t=>String(t||'').replace(/</g,'&lt;');
-const ago=n=>new Date(Date.now()-n*864e5).toDateString();
-const alive=g=>g.last===ago(0)||g.last===ago(1);
-goalsView=()=>{
- const g=get('goals'),r=g.find(x=>x.r);
- return (r?`<div class="ban">🔔 reminder: ${safe(r.t)} check-in at ${r.r}</div>`:'')
- +`<div class="row"><h3>Goals</h3><button onclick="openIt('fopen')">🔍</button></div>`
- +g.map((x,i)=>`<div class="card"><div class="row"><div><b>${safe(x.t)}</b><br><span class="dim">${safe(x.n)}</span></div><span class="tag ${x.pub?'pub':''}">${x.pub?'Public':'Private'}</span></div><div class="row"><span class="dim">🔥 ${alive(x)?x.s:0} day streak</span><button onclick="checkIn(${i})">${x.last===ago(0)?'✓ done':'✓ check in'}</button></div><span class="dim">${x.r?'🕒 reminder set for '+x.r+' daily':''}</span></div>`).join('')
- +`<button class="full" onclick="gf.hidden=!gf.hidden">＋ new goal</button><div id="gf" class="card" hidden><input id="gt" placeholder="Goal"> <input id="gn" placeholder="Short note"> <input id="gr" type="time"> <label><input type="checkbox" id="gp"> Public</label> <button onclick="addGoal()">Save goal</button></div>
-<p class="dim">Private chat</p><div id="pc"></div><p class="dim">Discover feed</p><div id="df"></div>`;
-};
-addGoal=()=>{
- if(!gt.value.trim())return;
- const g=get('goals');
- g.push({t:gt.value.trim(),n:gn.value.trim(),r:gr.value,pub:gp.checked,s:0,last:''});
- set('goals',g);render();
-};
-checkIn=i=>{
- const g=get('goals'),x=g[i];
- if(x.last!==ago(0)){x.s=alive(x)?x.s+1:1;x.last=ago(0)}
- set('goals',g);render();
-};
-setInterval(()=>{
- const now=new Date().toTimeString().slice(0,5);
- get('goals').forEach(x=>{if(x.r===now&&x.last!==ago(0))alert('Reminder: '+x.t)});
-},60000);
-const dock=document.getElementById('dock');
-const on=n=>[...dock.children].forEach((b,i)=>b.classList.toggle('on',i===n));
-const open=window.openIt;
-openIt=id=>{open(id);on({fopen:4,copen:5}[id])};
-const draw=render;
-render=()=>{draw();on({0:0,1:1,2:2,4:3}[tab]);if(tab===4&&window.fill)fill()};
-dock.textContent='';
-[['mood-smile','Mood',()=>go(0)],['wind','Breathe',()=>go(1)],['notebook','Journal',()=>go(2)],['target-arrow','Goals',()=>go(4)],['message-circle','Chat',()=>openIt('fopen')],['users','Community',()=>openIt('copen')]].forEach(([i,t,f])=>{
- const b=document.createElement('button');b.innerHTML=`<i class="ti ti-${i}"></i>${t}`;b.onclick=f;dock.appendChild(b);
-});
-const hd=document.getElementById('hd');
-hd.querySelector('b').onclick=()=>go(5);
-const p=document.createElement('button');p.textContent='👤';p.style.margin='0 50px 0 0';p.onclick=()=>openIt('popen');
-document.getElementById('hbell').style.margin='0 0 0 auto';
-hd.appendChild(p);
-document.getElementById('msend').textContent='➤';
-})();
-</script>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,query,where,orderBy,limit,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const el=(tag,cls,text,parent)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.appendChild(e);return e};
-let pals=new Map(),post,stops=[];
-function chat(uid){
- openIt('fopen');
- let n=0;
- const t=setInterval(()=>{
-  const b=[...document.querySelectorAll(`#flist [data-uid="${uid}"] button`)].find(x=>x.textContent==='Chat');
-  if(b||++n>30){clearInterval(t);b?.click()}
- },200);
-}
-window.fill=()=>{
- const pc=document.getElementById('pc'),df=document.getElementById('df');
- if(!pc)return;
- pc.textContent='';df.textContent='';
- pals.forEach((p,uid)=>{
-  const c=el('div','card row','',pc);c.style.justifyContent='flex-start';
-  el('div','pic',p.name.slice(0,2).toUpperCase(),c);
-  const d=el('div','','',c);el('b','',p.name,d);el('div','dim',p.last,d);
-  c.onclick=()=>chat(uid);
- });
- if(!pals.size)el('p','dim','Add a friend to start chatting',pc);
- el('p','dim','only friends can message each other',pc);
- if(post){const c=el('div','card','',df);el('b','',post.name,c);el('p','',post.text,c);c.onclick=()=>openIt('copen')}
-};
-onAuthStateChanged(auth,u=>{
- stops.forEach(s=>s());stops=[];pals=new Map();post=null;
- if(!u)return;
- const heard=new Set();
- stops.push(onSnapshot(query(collection(db,'friends'),where('users','array-contains',u.uid)),s=>s.forEach(d=>{
-  const f=d.data(),id=f.users.find(x=>x!==u.uid);
-  if(f.status!=='accepted'||heard.has(id))return;
-  heard.add(id);pals.set(id,{name:f.names[id],last:'Say hello'});fill();
-  stops.push(onSnapshot(query(collection(db,'friends',d.id,'messages'),orderBy('at','desc'),limit(1)),m=>{
-   if(!m.empty){pals.get(id).last=m.docs[0].data().text;fill()}
-  },()=>{}));
- })));
- stops.push(onSnapshot(query(collection(db,'posts'),orderBy('at','desc'),limit(1)),s=>{post=s.docs[0]?.data();fill()}));
-});
-</script> 
-  <style>
-.stats{display:flex;gap:10px}.stats .card{flex:1;text-align:center}
-.tl{border-left:2px solid #5dcaa5;padding-left:14px;margin:10px 0}
-.types{display:flex;gap:8px}
-.types button{flex:1;background:#14302a!important;color:#2ec4a0!important;border:0!important}
-#psearch{width:100%;margin-bottom:12px}
-#ptype{width:100%;margin:8px 0}
-#dock button{font-size:10px}
-</style>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,query,where,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const el=(tag,cls,text,parent)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.appendChild(e);return e};
-
-const search=el('input','','',$('prof'));search.id='psearch';search.placeholder='🔍 Search people by username';
-$('prof').prepend(search);
-search.onchange=()=>{const v=search.value.trim();openIt('fopen');$('fname').value=v;$('ffind').click()};
-
-const type=el('select','','',$('com'));type.id='ptype';
-['💭 What I’m going through','🌱 My healing journey'].forEach(t=>type.add(new Option(t,t)));
-$('com').insertBefore(type,$('ctext'));
-$('com').addEventListener('click',e=>{
- const t=$('ctext').value.trim();
- if(e.target.id==='csend'&&t&&!/^(💭|🌱)/u.test(t))$('ctext').value=(type.value+'\n'+t).slice(0,1000);
-},true);
-
-const more=el('div','','',$('prof'));
-$('popen').addEventListener('click',async()=>{
- const uid=auth.currentUser.uid;
- more.textContent='Loading…';
- const [p,f]=await Promise.all([
-  getDocs(query(collection(db,'posts'),where('uid','==',uid))),
-  getDocs(query(collection(db,'friends'),where('users','array-contains',uid)))
- ]);
- more.textContent='';
- const posts=p.docs.sort((a,b)=>(b.data().at?.seconds||0)-(a.data().at?.seconds||0));
- const stats=el('div','stats','',more);
- [['Friends',f.docs.filter(d=>d.data().status==='accepted').length],['Posts shared',posts.length]].forEach(([n,v])=>{
-  const c=el('div','card',n,stats);el('h2','',v,c);
- });
- el('p','','Healing journey timeline',more);
- const line=el('div','tl','',more);
- posts.filter(d=>d.data().text.startsWith('🌱')).slice(0,5).forEach(d=>{
-  const x=d.data();
-  el('p','soft',x.at?x.at.toDate().toLocaleDateString():'',line);
-  el('p','',x.text.split('\n').slice(1).join(' '),line);
- });
- if(!line.children.length)el('p','soft','Your healing posts will show here',line);
- el('p','','My posts',more);
- for(const d of posts.slice(0,5)){
-  const c=el('div','card','',more);
-  el('p','',d.data().text,c);
-  const count=el('span','soft','',c);
-  Promise.all(['likes','comments'].map(k=>getDocs(collection(db,'posts',d.id,k))))
-   .then(([l,m])=>count.textContent='♡ '+l.size+'   💬 '+m.size);
- }
- el('p','','New post',more);
- const row=el('div','types','',more);
- [...type.options].forEach(o=>el('button','',o.value,row).onclick=()=>{openIt('copen');type.value=o.value;$('ctext').focus()});
-});
-
-const dock=$('dock');dock.textContent='';
-[['home','Home',()=>go(5)],['layout-list','Feed',()=>openIt('copen')],['mood-smile','Mood',()=>go(0)],['wind','Breathe',()=>go(1)],['notebook','Journal',()=>go(2)],['user-circle','Profile',()=>openIt('popen')]].forEach(([i,t,fn])=>{
- const b=el('button','','',dock);b.innerHTML=`<i class="ti ti-${i}"></i>${t}`;
- b.onclick=()=>{fn();[...dock.children].forEach(x=>x.classList.toggle('on',x===b))};
-});
-</script>
- <div id="help" style="display:none;position:fixed;inset:0;z-index:40;background:#1a1a1a;color:#fff;overflow:auto;padding:30px 20px">
-<h2>You don’t have to face this alone</h2>
-<p>If you are in immediate danger, call 112 now. Tap a number to call.</p>
-<a href="tel:112">📞 Emergency: 112</a>
-<a href="tel:08008002000">📞 Safe Place Nigeria: 0800 800 2000</a>
-<a href="tel:08000787746">📞 SURPIN: 0800 078 7746</a>
-<p>If a line doesn’t answer, try the next one. Outside Nigeria, call your local emergency number.</p>
-<button onclick="document.getElementById('help').style.display='none'">Close</button>
-</div>
-<style>
-#help a{display:block;margin:10px 0;padding:16px;border-radius:12px;background:#3d1f1f;color:#ffb4ab;font-weight:600;text-decoration:none}
-</style>
-<script>
-document.querySelector('.sos').onclick=()=>document.getElementById('help').style.display='block';
-</script> 
- <style>
-.tick{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:#000;color:#fff;border:1px solid #fff;text-align:center;font-size:11px;margin-left:5px}
-</style>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDocs,deleteDoc,getCountFromServer} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
-let founders=[],open,box;
-function ticks(){
- $('feed').querySelectorAll('.card[data-uid]>b').forEach(b=>{
-  if(founders.includes(b.parentNode.dataset.uid)&&!b.querySelector('.tick'))el('span','✓',b).className='tick';
- });
-}
-new MutationObserver(ticks).observe($('feed'),{childList:true,subtree:true});
-async function dashboard(){
- box.textContent='Loading…';
- const [u,p,r]=await Promise.all([getCountFromServer(collection(db,'users')),getCountFromServer(collection(db,'posts')),getDocs(collection(db,'reports'))]);
- box.textContent='';
- el('p','Profiles: '+u.data().count+' · Posts: '+p.data().count+' · Reports: '+r.size,box);
- r.forEach(d=>{
-  const x=d.data(),c=el('div','',box);c.className='card';
-  el('p',x.text,c);
-  if(!/^(Chat|Comment): /.test(x.text))el('button','Delete post',c).onclick=async()=>{
-   if(!confirm('Delete this post?'))return;
-   await deleteDoc(doc(db,'posts',x.postId));await deleteDoc(d.ref);dashboard();
-  };
-  el('button','Dismiss',c).onclick=()=>deleteDoc(d.ref).then(dashboard);
- });
-}
-onAuthStateChanged(auth,async user=>{
- open?.remove();box?.remove();founders=[];
- if(!user)return;
- const a=await getDocs(collection(db,'admins'));
- founders=a.docs.map(d=>d.id);ticks();
- if(!founders.includes(user.uid))return;
- open=el('button','✓ Founder dashboard',$('prof'));
- box=el('div','',$('prof'));
- open.onclick=()=>dashboard().catch(e=>box.textContent=e.code);
-});
-</script> 
-  <style>
-.tick{display:none!important}
-b.founder::after{content:'✓';display:inline-block;width:20px;height:20px;line-height:20px;margin-left:6px;border-radius:50%;background:#000;color:#fff;border:2px solid #fff;text-align:center;font-size:13px;font-weight:900;vertical-align:middle}
-</style>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-let founders=[];
-function mark(){
- const me=founders.includes(auth.currentUser?.uid);
- document.querySelectorAll('#feed .card[data-uid]>b').forEach(b=>b.classList.toggle('founder',founders.includes(b.parentNode.dataset.uid)));
- document.querySelectorAll('main .me .grow>b,#prof .card .grow>b').forEach(b=>b.classList.toggle('founder',me));
-}
-const watch=new MutationObserver(mark);
-['feed','app','prof'].forEach(id=>watch.observe(document.getElementById(id),{childList:true,subtree:true}));
-onAuthStateChanged(auth,async u=>{
- founders=u?(await getDocs(collection(db,'admins'))).docs.map(d=>d.id):[];
- mark();
-});
-</script>
-<script>
-(()=>{
-const gate=document.getElementById('gate');
-const msg=document.getElementById('msg');
-const box=document.createElement('label');
-box.textContent='Date of birth (for sign up). You must be 18 or older.';
-box.style.cssText='display:block;margin:8px 0';
-const dob=document.createElement('input');
-dob.type='date';
-dob.style.cssText='display:block;width:100%;margin-top:6px';
-box.appendChild(dob);
-gate.insertBefore(box,document.getElementById('up'));
-gate.addEventListener('click',e=>{
- if(e.target.id!=='up')return;
- let why='';
- if(localStorage.getItem('under18'))why='Calm Mind is for adults aged 18 and older.';
- else if(!dob.value)why='Enter your date of birth.';
- else{
-  const [y,m,d]=dob.value.split('-').map(Number);
-  if(new Date(y+18,m-1,d)>new Date()){
-   localStorage.setItem('under18','1');
-   why='Calm Mind is for adults aged 18 and older. Please talk to an adult you trust. If you are in danger, call 112.';
-  }
- }
- if(why){e.stopPropagation();msg.textContent=why}
-},true);
-})();
-</script>  
-  <div id="menu" style="display:none;position:fixed;inset:0;z-index:40;background:#1a1a1a;color:#f2f2f2;overflow:auto;padding:24px 20px">
-<button onclick="document.getElementById('menu').style.display='none'">← Close</button>
-<h2>Menu</h2>
-<details><summary>Privacy Policy</summary>
-<p>Last updated: 24 December 2026. Calm Mind is run by Oyegbesan Oluwatoyin.</p>
-<p><b>What we store online:</b> your email, username, profile, social handles, posts, comments, likes, friends, chat messages, voice notes, reports and online status. Google Firebase handles this for us.</p>
-<p><b>What stays in your browser:</b> mood, journal, goals and notification settings.</p>
-<p><b>Who can see it:</b> signed-in users can see profiles, posts and comments. Social handles and chats are for friends. The founder reviews reports and, as database owner, can technically access stored data, including chats.</p>
-<p><b>Other services:</b> text you choose to translate is sent to MyMemory. The app’s pages and files are delivered by services such as GitHub and jsDelivr, which receive technical data like your IP address.</p>
-<p><b>Why:</b> to run the app and keep people safe. We do not sell your data.</p>
-<p><b>Age:</b> Calm Mind is only for people aged 18 and older. We check your date of birth at sign-up and do not store it. We remove accounts of users found to be under 18.</p>
-  <p><b>Deleting your account:</b> go to Profile, then Delete my account, or email us to request it. Reports may be kept for safety, and some messages from ended friendships may remain until we remove them.</p>
-<p><b>Your choices:</b> to see, correct or delete your data or account, email oyegbesanoluwatoyin1@gmail.com.</p>
-</details>
-<details><summary>Community rules</summary>
-<p>Be kind. Do not bully, shame or share other people’s private information. Do not encourage harm. Report anything unsafe.</p>
-</details>
-<details><summary>About</summary>
-<p>Calm Mind offers support from peers. It is not medical care and does not replace a professional. In an emergency call 112.</p>
-</details>
-</div>
-<style>#menu summary{padding:16px 0;font-weight:600;border-bottom:1px solid #333}</style>
-<script>
-(()=>{
-const open=()=>document.getElementById('menu').style.display='block';
-const make=(text,parent)=>{const b=document.createElement('button');b.textContent=text;b.onclick=open;parent.appendChild(b);return b};
-const hd=document.getElementById('hd');
-const m=make('☰',hd);
-hd.insertBefore(m,document.getElementById('hbell'));
-m.style.margin='0 0 0 auto';
-document.getElementById('hbell').style.margin='0';
-make('Read our Privacy Policy',document.getElementById('gate')).style.cssText='display:block;margin-top:12px';
-})();
-</script>
-  <script>
-(()=>{
-const A=['Today,','Right now,','Gently,','Even on a hard day,','When things feel heavy,','Before you rush,','Wherever you are,','For this moment,','Little by little,','As you are,','When your mind is busy,'];
-const B=['take one slow breath','drink some water','be patient with yourself','notice one good thing','rest without guilt','reach out to someone you trust','take the next small step','let your shoulders relax','forgive yourself for yesterday','step outside for a minute','speak kindly to yourself','let one thing wait'];
-const C=['You matter.','Small things count.','There is no need to hurry.','You are still growing.','Healing takes time.','You deserve that care.','That is enough for now.','You are doing your best.'];
-const bible={'Psalms 23':[1,6],'Psalms 46':[1,3],'Psalms 91':[1,6],'Psalms 103':[1,14],'Psalms 121':[1,8],'Matthew 6':[25,34],'John 14':[1,3],'Romans 8':[31,39],'Philippians 4':[4,9],'Isaiah 40':[28,31]};
-const refs=Object.entries(bible).flatMap(([c,[a,b]])=>Array.from({length:b-a+1},(_,i)=>c+':'+(a+i)));
-const quran=['2:45','2:153','2:186','2:286','3:139','12:87','13:28','14:7','16:97','20:46','29:69','39:53','40:60','50:16','57:4','65:3','93:3','93:4','93:5','94:5','94:6','94:7','94:8'];
-const one=a=>a[Math.floor(Math.random()*a.length)];
-let kind='Motivational',turn=0;
-async function next(){
- const say=document.getElementById('say');
- if(!say)return;
- const mine=++turn;
- const own=one(A)+' '+one(B)+'. '+one(C);
- if(kind==='Motivational'){say.textContent=own;return}
- say.textContent='Loading…';
- try{
-  const ref=one(kind==='Bible'?refs:quran);
-  const url=kind==='Bible'?'https://bible-api.com/'+encodeURIComponent(ref)+'?translation=web':'https://api.alquran.cloud/v1/ayah/'+ref+'/en.pickthall';
-  const d=await (await fetch(url)).json();
-  const text=kind==='Bible'?d.text.trim():d.data.text;
-  if(mine===turn)say.textContent=text+' ('+(kind==='Bible'?ref+', WEB':'Quran '+ref)+')';
- }catch(e){
-  if(mine===turn)say.textContent='Could not load a verse. Check your connection and tap again.';
- }
-}
-function paint(){
- document.querySelectorAll('main .chips button').forEach(b=>b.classList.toggle('on',b.textContent===kind));
- next();
-}
-window.inspire=(b,k)=>{kind=k;paint()};
-const before=render;
-render=()=>{before();if(tab===5)paint()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab===5)next()});
-render();
-})();
-</script>
- <script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,doc,setDoc,deleteDoc,query,where,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
-let hidden=new Set(),stop;
-const list=el('div','',$('prof'));
-function apply(){
- const uid=auth.currentUser?.uid;
- document.querySelectorAll('#feed .card[data-uid],#flist .card[data-uid]').forEach(card=>{
-  const other=card.dataset.uid;
-  card.style.display=hidden.has(other)?'none':'';
-  if(!uid||other===uid||card.querySelector('.blk'))return;
-  const b=el('button','🚫 Block',card);b.className='blk';
-  b.onclick=async()=>{
-   const name=(card.querySelector('b')?.textContent||'this user').replace(/[@✓]/g,'').trim();
-   if(!confirm('Block '+name+'?'))return;
-   try{
-    await setDoc(doc(db,'blocks',uid+'_'+other),{by:uid,other,users:[uid,other],name});
-    await deleteDoc(doc(db,'friends',[uid,other].sort().join('_'))).catch(()=>{});
-   }catch(e){alert(e.code)}
-  };
- });
-}
-const watch=new MutationObserver(apply);
-['feed','flist'].forEach(id=>watch.observe($(id),{childList:true}));
-onAuthStateChanged(auth,u=>{
- stop?.();hidden=new Set();list.textContent='';
- if(!u)return;
- stop=onSnapshot(query(collection(db,'blocks'),where('users','array-contains',u.uid)),s=>{
-  hidden=new Set();list.textContent='';
-  el('p','Blocked users',list);
-  s.forEach(d=>{
-   const x=d.data();
-   hidden.add(x.users.find(i=>i!==u.uid));
-   if(x.by===u.uid)el('button','Unblock '+x.name,list).onclick=()=>deleteDoc(d.ref);
-  });
-  apply();
- });
-});
-</script> 
-  <script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const ref=n=>doc(db,'usernames',n.trim().toLowerCase());
-let checked=false;
-document.addEventListener('click',async e=>{
- if(e.target.id!=='up'||checked){checked=false;return}
- e.stopPropagation();
- const name=$('un').value.trim();
- if(!/^[a-zA-Z0-9_.]{3,20}$/.test(name)||/^\.|\.$/.test(name))
-  return $('msg').textContent='Username: 3 to 20 letters, numbers, _ or dots, with no spaces.';
- try{
-  if((await getDoc(ref(name))).exists())return $('msg').textContent='That username is taken. Try another.';
-  checked=true;$('up').click();
- }catch(err){$('msg').textContent=err.code}
-},true);
-onAuthStateChanged(auth,u=>{
- if(!u)return;
- setTimeout(async()=>{
-  const name=auth.currentUser?.displayName;
-  if(!name)return;
-  try{
-   const s=await getDoc(ref(name));
-   if(!s.exists())await setDoc(ref(name),{uid:u.uid});
-   else if(s.data().uid!==u.uid)alert('Another account already owns the username '+name+'.');
-  }catch(err){console.log(err.code)}
- },4000);
-});
-</script>
-  <script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,deleteUser,reauthenticateWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,deleteDoc,query,where} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const b=document.createElement('button');
-b.textContent='Delete my account';
-b.style.cssText='display:block;margin-top:30px;color:#ff8a80';
-document.getElementById('prof').appendChild(b);
-const wipe=async q=>{for(const d of (await getDocs(q)).docs)await deleteDoc(d.ref)};
-b.onclick=async()=>{
- const u=auth.currentUser;
+async function removeAccount(){
  const pw=prompt('This permanently deletes your account. Type your password to confirm.');
  if(!pw)return;
- b.disabled=true;b.textContent='Deleting…';
- try{
-  await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw));
-  for(const p of (await getDocs(collection(db,'posts'))).docs){
-   const sub=k=>collection(db,'posts',p.id,k);
-   if(p.data().uid===u.uid){
-    await wipe(sub('likes'));await wipe(sub('comments'));await deleteDoc(p.ref);
-   }else{
-    await wipe(query(sub('comments'),where('uid','==',u.uid)));
-    await deleteDoc(doc(db,'posts',p.id,'likes',u.uid));
-   }
-  }
-  for(const f of (await getDocs(query(collection(db,'friends'),where('users','array-contains',u.uid)))).docs){
-   if(f.data().status==='accepted')await wipe(query(collection(db,'friends',f.id,'messages'),where('from','==',u.uid)));
-   await deleteDoc(f.ref);
-  }
-  await wipe(query(collection(db,'blocks'),where('users','array-contains',u.uid),where('by','==',u.uid))).catch(()=>{});
-  const name=(u.displayName||'').toLowerCase();
-  if(name){
-   const n=await getDoc(doc(db,'usernames',name));
-   if(n.exists()&&n.data().uid===u.uid)await deleteDoc(n.ref);
-  }
-  for(const c of ['users','socials','status','photos','stories'])await deleteDoc(doc(db,c,u.uid));
-  ['moods','notes','goals','breathDays','notes_'+u.uid].forEach(k=>localStorage.removeItem(k));
-  await deleteUser(u);
-  alert('Your account has been deleted.');location.reload();
- }catch(e){
-  alert('Could not finish: '+e.code);
-  b.disabled=false;b.textContent='Delete my account';
+ const u=auth.currentUser,id=u.uid;
+ await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw));
+ screen('Deleting…');
+ const wipe=async q=>{for(const d of (await getDocs(q)).docs)await deleteDoc(d.ref)};
+ for(const p of (await getDocs(collection(db,'posts'))).docs){
+  const sub=k=>collection(db,'posts',p.id,k);
+  if(p.data().uid===id){await wipe(sub('likes'));await wipe(sub('comments'));await deleteDoc(p.ref)}
+  else{await wipe(query(sub('comments'),where('uid','==',id)));await deleteDoc(doc(db,'posts',p.id,'likes',id))}
  }
-};
-</script>
-  <div id="view" style="display:none;position:fixed;top:58px;left:0;right:0;bottom:0;z-index:28;background:#1a1a1a;color:#f2f2f2;overflow:auto;padding:16px 16px 40px"></div>
-<style>#feed .card[data-uid]>b,#flist .card[data-uid]>b{cursor:pointer;text-decoration:underline}</style>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,query,where} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
-const box=$('view');
-let turn=0;
-async function show(uid){
- const mine=++turn;
- box.style.display='block';box.textContent='Loading…';
- try{
-  const [u,p]=await Promise.all([getDoc(doc(db,'users',uid)),getDocs(query(collection(db,'posts'),where('uid','==',uid)))]);
-  const social=await getDoc(doc(db,'socials',uid)).catch(()=>null);
-  if(mine!==turn)return;
-  const x=u.data()||{};
-  const posts=p.docs.map(d=>d.data()).filter(d=>d.name!=='Anonymous').sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0));
-  const username=x.username||posts[0]?.name||'';
-  box.textContent='';
-  el('button','← Back',box).onclick=()=>box.style.display='none';
-  el('h2',(x.emoji||'🙂')+' '+(x.name||username||'Member'),box);
-  if(username)el('p','@'+username,box);
-  el('p',x.bio||'No bio yet',box);
-  if(username&&uid!==auth.currentUser.uid)el('button','Add friend or find in Friends',box).onclick=()=>{
-   box.style.display='none';openIt('fopen');$('fname').value=username;$('ffind').click();
-  };
-  el('h3','Social handles',box);
-  if(!social)el('p','🔒 Friends only',box);
-  else{
-   const list=Object.entries(social.data()||{}).filter(([,v])=>v);
-   list.forEach(([k,v])=>el('p',k+': '+v,box));
-   if(!list.length)el('p','None added',box);
-  }
-  el('h3','Posts',box);
-  posts.slice(0,10).forEach(d=>{const c=el('div','',box);c.className='card';el('p',d.text,c)});
-  if(!posts.length)el('p','No posts yet',box);
- }catch(e){box.textContent='';el('button','← Back',box).onclick=()=>box.style.display='none';el('p',e.code||e.message,box)}
+ for(const f of (await getDocs(query(collection(db,'friends'),where('users','array-contains',id)))).docs){
+  if(f.data().status==='accepted')await wipe(query(collection(db,'friends',f.id,'messages'),where('from','==',id)));
+  await deleteDoc(f.ref);
+ }
+ for(const d of await blockDocs())if(d.data().by===id)await deleteDoc(d.ref);
+ const n=await getDoc(doc(db,'usernames',(u.displayName||'-').toLowerCase()));
+ if(n.data()?.uid===id)await deleteDoc(n.ref);
+ for(const c of ['users','socials','status','photos','stories'])await deleteDoc(doc(db,c,id));
+ ['moods','notes','goals'].forEach(k=>localStorage.removeItem(k+'_'+id));
+ await deleteUser(u);
+ alert('Your account has been deleted.');
 }
-document.addEventListener('click',e=>{
- if(e.target.closest('#dock,#hd')){box.style.display='none';return}
- const name=e.target.closest('#feed .card[data-uid]>b,#flist .card[data-uid]>b');
- const head=e.target.closest('#chat .line .grow');
- if(!name&&!head)return;
- e.stopPropagation();
- show(name?name.parentNode.dataset.uid:$('chat').dataset.id.split('_').find(i=>i!==auth.currentUser.uid));
-},true);
-</script>
-  <style>
-body,#gate,#com,#fr,#chat,#prof,#nbox,#menu,#view,#hd{background:#000!important}
-#hd>i{display:none}
-#hd b{font-size:25px;color:#4599ff}
-#hd button{display:none}
-#hd button.keep{display:block;margin:0 0 0 auto!important}
-#hd button.keep~button.keep{margin:0 50px 0 8px!important}
-#dock{top:58px!important;bottom:auto!important;background:#000!important;border-top:0!important;border-bottom:1px solid #333}
-#dock i{font-size:25px}
-#dock button{font-size:0!important}
-#dock button.on{border-bottom:3px solid #4599ff!important;border-radius:0}
-main,#gate,#com,#fr,#chat,#prof,#nbox{padding-top:126px!important;padding-bottom:30px!important}
-#chat{padding-bottom:110px!important}
-#comp{bottom:0!important}
-#view{top:112px!important}
-#gate #un,#gate #em,#gate #pw,#gate label,#gate #up,#gate #in,#gate button{display:block!important;width:100%!important;box-sizing:border-box;margin:8px 0!important}
-#gate #in{background:#1877f2!important;border:0!important;border-radius:99px;padding:14px}
-#gate #up,#gate #mode{background:#000!important;color:#4599ff!important;border:1px solid #4599ff!important;border-radius:99px;padding:14px}
-#gate:not(.new) #un,#gate:not(.new) label,#gate:not(.new) #up,#gate.new #in,#gate.new .forgot{display:none!important}
-#gate h2{text-align:center;font-size:34px;color:#4599ff}
-#com>h2{display:none}
-#ctext{width:100%;border-radius:24px!important}
-#csend{width:100%;background:#1877f2!important;margin:8px 0}
-#feed .card{border-radius:0!important;border-width:6px 0 0!important;margin:0 -16px;padding:14px 16px}
-</style>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-const $=id=>document.getElementById(id);
-const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
-const gate=$('gate');
-gate.querySelector('h2').textContent='calmmind';
-const all=[...gate.querySelectorAll('button')];
-const find=t=>all.find(b=>b.textContent.startsWith(t));
-const mode=document.createElement('button');
-mode.id='mode';mode.textContent='Create new account';
-mode.onclick=()=>{mode.textContent=gate.classList.toggle('new')?'I already have an account':'Create new account';$('msg').textContent=''};
-['un','em','pw'].forEach(i=>gate.appendChild($(i)));
-[gate.querySelector('label'),$('up'),$('in'),$('msg'),find('Forgot password'),find('Forgot email'),mode,find('Read our')].forEach(e=>{if(e)gate.appendChild(e)});
-['Forgot password','Forgot email'].forEach(t=>find(t)?.classList.add('forgot'));
-$('un').placeholder='Username';
-$('ctext').placeholder='What’s on your mind?';
-$('hd').querySelector('b').textContent='calmmind';
-const menuBtn=[...$('hd').querySelectorAll('button')].find(b=>b.textContent==='☰');
-const search=el('button','🔍',$('hd'));
-search.onclick=()=>{openIt('fopen');$('fname').focus()};
-$('hd').insertBefore(search,menuBtn);
-search.className=menuBtn.className='keep';
-const dock=$('dock');dock.textContent='';
-const home=()=>openIt('copen');
-[['home',home],['users',()=>openIt('fopen')],['bell',()=>openIt('nopen')],['user-circle',()=>openIt('popen')]].forEach(([icon,fn])=>{
- const b=el('button','',dock);b.innerHTML=`<i class="ti ti-${icon}"></i>`;
- b.onclick=()=>{fn();[...dock.children].forEach(x=>x.classList.toggle('on',x===b))};
-});
-[['☀️ Daily inspiration',5],['🙂 Mood',0],['🌬️ Breathe',1],['📓 Journal',2],['🔍 Coping tips',3],['🎯 Goals',4]].reverse().forEach(([text,n])=>{
- const b=document.createElement('button');b.textContent=text;
- b.style.cssText='display:block;width:100%;text-align:left;margin:8px 0';
- b.onclick=()=>{$('menu').style.display='none';go(n)};
- $('menu').querySelector('h2').after(b);
-});
-onAuthStateChanged(getAuth(getApp()),u=>{if(u)setTimeout(()=>dock.firstChild.click(),500)});
-</script>
- <div id="story" style="display:none;position:fixed;inset:0;z-index:35;background:#000;color:#fff;overflow:auto;padding:24px;text-align:center"></div>
-<style>
-#feed .card>b.pic::before{content:'';height:38px;vertical-align:middle;background:var(--pic) center/cover}
-.ava{width:90px;height:90px;border-radius:50%;object-fit:cover;display:block;margin:8px 0}
-#stories{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
-#stories button{flex:none;border:2px solid #4599ff!important;border-radius:99px}
-</style>
-<script type="module">
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,updateProfile} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,setDoc,addDoc,updateDoc,deleteDoc,query,where,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-const auth=getAuth(getApp()),db=getFirestore(getApp());
-const $=id=>document.getElementById(id);
-const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e};
-const me=()=>auth.currentUser.uid;
-const fail=e=>alert(e.code||e.message);
-let cache={},boss=false,viewing;
-const photo=id=>cache[id]??=getDoc(doc(db,'photos',id)).then(s=>s.data()?.data||'').catch(()=>'');
 
+let founders=[],photos={},rec;
+const photo=id=>photos[id]??=getDoc(doc(db,'photos',id)).then(d=>d.data()?.data||'').catch(()=>'');
+const pic=(src,n)=>{const i=new Image(n,n);i.src=src;i.style.cssText='border-radius:50%;object-fit:cover;display:block';return i};
+const beat=()=>{if(auth.currentUser)setDoc(doc(db,'status',auth.currentUser.uid),{online:!document.hidden,at:serverTimestamp()}).catch(()=>{})};
+document.addEventListener('visibilitychange',beat);setInterval(()=>{if(!document.hidden)beat()},60000);
+
+async function translate(text,parent){
+ const code=prompt('Language code: en, fr, yo, ha, ig, ar, es, pt (the text is sent to MyMemory)','en');
+ if(!code)return;
+ const d=await (await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text.slice(0,450))+'&langpair=Autodetect|'+code)).json();
+ el('p',d.responseStatus==200?d.responseData.translatedText:'Could not translate',parent,{className:'dim'});
+}
 function pick(size,done){
  const i=document.createElement('input');i.type='file';i.accept='image/*';
  i.onchange=async()=>{
-  try{
-   const img=await createImageBitmap(i.files[0]),k=Math.min(1,size/Math.max(img.width,img.height));
-   const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
-   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-   done(c.toDataURL('image/jpeg',0.7));
-  }catch(e){alert('Could not use that picture')}
+  const m=await createImageBitmap(i.files[0]),k=Math.min(1,size/Math.max(m.width,m.height)),c=document.createElement('canvas');
+  c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);
+  done(c.toDataURL('image/jpeg',.7));
  };
  i.click();
 }
-
-const mine=el('div','',$('prof'));$('prof').prepend(mine);
-const pic=el('img','',mine);pic.className='ava';
-el('button','📷 Change photo',mine).onclick=()=>pick(240,async data=>{
- try{await setDoc(doc(db,'photos',me()),{data});cache={};pic.src=data;pic.hidden=false}catch(e){fail(e)}
-});
-el('button','✏️ Change username',mine).onclick=async()=>{
- const u=auth.currentUser,old=(u.displayName||'').toLowerCase();
- const name=prompt('New username. You can change it once every 7 days.')?.trim();
+async function record(id){
+ if(rec)return rec.stop();
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
+ const r=rec=new MediaRecorder(stream,{audioBitsPerSecond:24000});
+ r.ondataavailable=e=>parts.push(e.data);
+ r.onstop=()=>{
+  rec=null;stream.getTracks().forEach(t=>t.stop());
+  const f=new FileReader();
+  f.onload=()=>addDoc(collection(db,'friends',id,'messages'),{from:user.uid,text:'🎤 Voice note',audio:f.result,at:serverTimestamp()}).catch(e=>alert(e.code));
+  f.readAsDataURL(new Blob(parts,{type:r.mimeType}));
+ };
+ r.start();alert('Recording. Tap the record button again to send.');
+ setTimeout(()=>{if(r.state==='recording')r.stop()},30000);
+}
+async function view(id){
+ screen();btn('← Back',feed);
+ const x=(await getDoc(doc(db,'users',id))).data()||{};
+ photo(id).then(src=>{if(src){const i=pic(src,90);app.prepend(i);if(boss)btn('Remove photo',async()=>{await deleteDoc(doc(db,'photos',id));photos={};i.remove()})}});
+ el('h2',x.name||x.username||'Member',app,{className:founders.includes(id)?'founder':''});
+ el('p','@'+(x.username||''));el('p',x.bio||'No bio yet');
+ const h=await getDoc(doc(db,'socials',id)).catch(()=>null);
+ if(!h)el('p','🔒 Social handles: friends only');else Object.entries(h.data()||{}).forEach(([k,v])=>v&&el('p',k+': '+v));
+}
+async function stories(box){
+ btn('＋ Add 24-hour status',async()=>{
+  const text=prompt('Your status');if(text===null)return;
+  const send=img=>(text.trim()||img)&&setDoc(doc(db,'stories',user.uid),{name:user.displayName,text:text.trim().slice(0,300),img,at:serverTimestamp()}).then(feed).catch(e=>alert(e.code));
+  confirm('Add a photo? OK = yes, Cancel = text only')?pick(700,send):send('');
+ },box);
+ const [all,blocks]=await Promise.all([getDocs(query(collection(db,'stories'),where('at','>',new Date(Date.now()-864e5)))),blockDocs()]);
+ const hide=new Set(blocks.flatMap(d=>d.data().users).filter(i=>i!==user.uid));
+ all.forEach(d=>{const x=d.data();if(hide.has(d.id))return;
+  btn('⭕ '+x.name,()=>{
+   screen(x.name);btn('← Back',feed);
+   if(x.img)el('img','',app,{src:x.img}).style.maxWidth='100%';
+   el('p',x.text);
+   if(d.id===user.uid||boss)btn('Delete status',async()=>{await deleteDoc(d.ref);feed()});
+   if(d.id!==user.uid)btn('Report',async()=>{await addDoc(collection(db,'reports'),{by:user.uid,postId:d.id,text:'Comment: status: '+x.text,at:serverTimestamp()});alert('Reported')});
+  },box);
+ });
+}
+function inspire(box){
+ el('b','☀️ Daily inspiration',box);el('br','',box);
+ let say;
+ const one=a=>a[Math.floor(Math.random()*a.length)];
+ const mine=()=>one(['Today,','Gently,','Right now,','Little by little,'])+' '+one(['take one slow breath.','be patient with yourself.','take the next small step.','rest without guilt.','reach out to someone you trust.'])+' '+one(['You matter.','Small things count.','Healing takes time.','You are still growing.']);
+ const verse=async bible=>{
+  say.textContent='Loading…';
+  const ref=one(bible?['Psalms 23:1','Psalms 34:18','Psalms 46:1','Matthew 11:28','Isaiah 41:10','1 Peter 5:7','Philippians 4:13','John 14:27','Psalms 121:2','Romans 8:38-39']:['2:153','2:286','13:28','39:53','94:5','94:6','93:3','65:3','29:69','3:139']);
+  try{
+   const d=await (await fetch(bible?'https://bible-api.com/'+encodeURIComponent(ref)+'?translation=web':'https://api.alquran.cloud/v1/ayah/'+ref+'/en.pickthall')).json();
+   say.textContent=(bible?d.text.trim():d.data.text)+' ('+(bible?ref:'Quran '+ref)+')';
+  }catch(e){say.textContent='Could not load. Try again.'}
+ };
+ btn('Motivational',()=>say.textContent=mine(),box);btn('Bible',()=>verse(true),box);btn('Quran',()=>verse(false),box);
+ say=el('p',mine(),box);
+}
+function goals(box){
+ el('h2','Goals',box);
+ const day=n=>new Date(Date.now()-n*864e5).toDateString();
+ load('goals').forEach((g,i)=>{
+  const c=el('div','',box,{className:'card'});el('p',g.t+' · 🔥 '+([day(0),day(1)].includes(g.last)?g.s:0),c);
+  btn(g.last===day(0)?'✓ Done today':'Check in',()=>{const a=load('goals'),x=a[i];if(x.last!==day(0)){x.s=x.last===day(1)?x.s+1:1;x.last=day(0)}save('goals',a);journal()},c);
+  btn('Remove',()=>{save('goals',load('goals').filter((_,n)=>n!==i));journal()},c);
+ });
+ const t=field('New goal','text',box);
+ btn('Add goal',()=>{if(t.value.trim()){save('goals',[...load('goals'),{t:t.value.trim(),s:0,last:''}]);journal()}},box);
+}
+async function rename(){
+ const u=auth.currentUser,old=(u.displayName||'').toLowerCase(),name=prompt('New username')?.trim();
  if(!name)return;
- if(!/^[a-zA-Z0-9_][a-zA-Z0-9_.]{1,18}[a-zA-Z0-9_]$/.test(name)||name.toLowerCase()===old)return alert('Use 3 to 20 letters, numbers, _ or dots, and a different name.');
- try{
-  if((await getDoc(doc(db,'usernames',name.toLowerCase()))).exists())return alert('That username is taken.');
-  const b=writeBatch(db);
-  b.set(doc(db,'usernames',name.toLowerCase()),{uid:u.uid});
-  if(old){const o=await getDoc(doc(db,'usernames',old));if(o.data()?.uid===u.uid)b.delete(o.ref)}
-  b.set(doc(db,'renames',u.uid),{at:serverTimestamp()});
-  await b.commit();
-  await updateProfile(u,{displayName:name});
-  await setDoc(doc(db,'users',u.uid),{username:name},{merge:true});
-  const f=await getDocs(query(collection(db,'friends'),where('users','array-contains',u.uid)));
-  for(const d of f.docs)await updateDoc(d.ref,{['names.'+u.uid]:name});
-  location.reload();
- }catch(e){alert(e.code==='permission-denied'?'You can only change it once every 7 days.':e.code)}
+ if(!/^\w[\w.]{1,18}\w$/.test(name)||name.toLowerCase()===old)return alert('Use 3 to 20 letters, numbers, _ or dots.');
+ if((await getDoc(doc(db,'usernames',name.toLowerCase()))).exists())return alert('That username is taken.');
+ const b=writeBatch(db);
+ b.set(doc(db,'usernames',name.toLowerCase()),{uid:u.uid});
+ const o=await getDoc(doc(db,'usernames',old||'-'));if(o.data()?.uid===u.uid)b.delete(o.ref);
+ b.set(doc(db,'renames',u.uid),{at:serverTimestamp()});
+ try{await b.commit()}catch(e){return alert(e.code==='permission-denied'?'You can only change it once every 7 days.':e.code)}
+ await updateProfile(u,{displayName:name});
+ await setDoc(doc(db,'users',u.uid),{username:name},{merge:true});
+ for(const d of (await getDocs(query(collection(db,'friends'),where('users','array-contains',u.uid)))).docs)await updateDoc(d.ref,{['names.'+u.uid]:name});
+ profile();
+}
+async function dashboard(){
+ screen('Founder dashboard');btn('← Back',profile);
+ const [u,p,r]=await Promise.all(['users','posts','reports'].map(k=>getDocs(collection(db,k))));
+ el('p','Profiles: '+u.size+' · Posts: '+p.size+' · Reports: '+r.size);
+ r.forEach(d=>{const x=d.data(),c=el('div','',app,{className:'card'});el('p',x.text,c);
+  if(!/^(Chat|Comment): /.test(x.text))btn('Delete post',async()=>{if(confirm('Delete this post?')){await deleteDoc(doc(db,'posts',x.postId));await deleteDoc(d.ref);dashboard()}},c);
+  btn('Dismiss',async()=>{await deleteDoc(d.ref);dashboard()},c);
+ });
+}
+
+document.getElementById('sos').onclick=()=>{
+ screen('You don’t have to face this alone');
+ [['Emergency: 112','112'],['Safe Place Nigeria: 0800 800 2000','08008002000'],['SURPIN: 0800 078 7746','08000787746']].forEach(([t,n])=>el('a','📞 '+t,app,{href:'tel:'+n}));
+ el('p','Outside Nigeria, call your local emergency number.');
+ btn('Back',()=>user?feed():login());
 };
 
-const row=el('div','',$('com'));row.id='stories';$('com').prepend(row);
-const box=$('story');
-function view(id,s){
- box.textContent='';box.style.display='block';
- el('button','✕ Close',box).onclick=()=>box.style.display='none';
- el('h3',s.name,box);
- if(s.img){const i=el('img','',box);i.src=s.img;i.style.maxWidth='100%'}
- el('p',s.text,box);
- if(id===me()||boss)el('button','Delete status',box).onclick=()=>deleteDoc(doc(db,'stories',id)).then(()=>{box.style.display='none';load()}).catch(fail);
- if(id!==me()){const r=el('button','Report',box);r.onclick=()=>addDoc(collection(db,'reports'),{by:me(),postId:id,text:'Comment: status by '+s.name+': '+s.text,at:serverTimestamp()}).then(()=>r.textContent='Reported').catch(fail)}
+async function start(u){
+ if(signing)return;
+ user=u;
+ if(!u)return login();
+ founders=(await getDocs(collection(db,'admins'))).docs.map(d=>d.id);boss=founders.includes(u.uid);photos={};
+ for(const k of ['moods','notes','goals']){const old=localStorage.getItem(k);if(old){if(!localStorage.getItem(k+'_'+u.uid))localStorage.setItem(k+'_'+u.uid,old);localStorage.removeItem(k)}}
+ beat();
+ nav.hidden=false;nav.textContent='';
+ [['🏠',feed],['👥',friends],['🌿',wellness],['📓',journal],['👤',profile]].forEach(([icon,fn],i)=>{
+  const b=btn(icon,()=>{[...nav.children].forEach(x=>x.classList.toggle('on',x===b));return fn()},nav);
+  if(!i)b.click();
+ });
 }
-function post(){
- const text=prompt('Your status (visible to signed-in users for 24 hours)','');
- if(text===null)return;
- const save=img=>{
-  if(!text.trim()&&!img)return;
-  setDoc(doc(db,'stories',me()),{name:auth.currentUser.displayName||'Member',text:text.trim().slice(0,300),img,at:serverTimestamp()}).then(load).catch(fail);
- };
- confirm('Add a photo? OK = yes, Cancel = text only')?pick(700,save):save('');
-}
-async function load(){
- if(!auth.currentUser)return;
- const [s,b]=await Promise.all([
-  getDocs(query(collection(db,'stories'),where('at','>',new Date(Date.now()-864e5)))),
-  getDocs(query(collection(db,'blocks'),where('users','array-contains',me())))
- ]);
- const hide=new Set(b.docs.flatMap(d=>d.data().users).filter(i=>i!==me()));
- row.textContent='';
- el('button','＋ Add status',row).onclick=post;
- s.forEach(d=>{if(!hide.has(d.id))el('button',d.id===me()?'My status':d.data().name,row).onclick=()=>view(d.id,d.data())});
-}
-document.addEventListener('click',e=>{
- if(e.target.closest('#dock button'))load();
- const name=e.target.closest('#feed .card[data-uid]>b,#flist .card[data-uid]>b');
- if(name)viewing=name.parentNode.dataset.uid;
- else if(e.target.closest('#chat .line .grow'))viewing=$('chat').dataset.id.split('_').find(i=>i!==me());
-},true);
-
-new MutationObserver(()=>$('feed').querySelectorAll('.card[data-uid]>b').forEach(async b=>{
- const data=await photo(b.parentNode.dataset.uid);
- if(data){b.style.setProperty('--pic','url("'+data+'")');b.classList.add('pic')}
-})).observe($('feed'),{childList:true});
-
-new MutationObserver(async()=>{
- const h=$('view').querySelector('h2'),id=viewing;
- if(!h||$('view').querySelector('.ava'))return;
- const i=document.createElement('img');i.className='ava';h.before(i);
- const data=await photo(id);
- if(!data){i.hidden=true;return}
- i.src=data;
- if(boss&&id!==me())el('button','Remove photo (founder)',$('view')).onclick=()=>deleteDoc(doc(db,'photos',id)).then(()=>{cache={};i.hidden=true}).catch(fail);
-}).observe($('view'),{childList:true});
-
-onAuthStateChanged(auth,async u=>{
- cache={};row.textContent='';box.style.display='none';
- if(!u)return;
- boss=(await getDoc(doc(db,'admins',u.uid))).exists();
- const data=await photo(u.uid);
- pic.hidden=!data;if(data)pic.src=data;
- load();
-});
-</script> 
+onAuthStateChanged(auth,start);
+</script>
 </body>
 </html>
