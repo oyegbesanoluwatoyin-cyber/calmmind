@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calm Mind</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-512.png">
+<meta name="theme-color" content="#000000">
 <style>
 :root{color-scheme:dark}
 body{margin:0;background:#000;color:#eee;font-family:system-ui,sans-serif}
@@ -25,11 +27,15 @@ a{color:#ffb4ab;display:block;padding:14px 0;font-size:18px}
 #circle{width:120px;height:120px;border-radius:50%;background:#1d3557;margin:40px auto;transition:transform 4s}
 [hidden]{display:none!important}
 .founder::after{content:'✓';display:inline-block;width:20px;height:20px;line-height:20px;margin-left:6px;border-radius:50%;background:#000;color:#fff;border:2px solid #fff;text-align:center;font-size:13px;font-weight:900}
+.logo{display:flex;align-items:center;gap:8px}.logo img{width:36px;height:36px;border-radius:10px}
+.hero{text-align:center;padding:30px 8px}.hero img{width:120px;height:120px;border-radius:28px}
+.stats{display:flex;gap:8px}.stats div{flex:1;background:#10201f;border-radius:14px;padding:14px;text-align:center;color:#8fd9c6}
+.stats b{display:block;font-size:26px;color:#fff}
 </style>
 </head>
 <body>
 <header>
- <div class="bar"><span class="logo">calmmind</span><button class="sos" id="sos">📞 Urgent help</button></div>
+ <div class="bar"><span class="logo"><img src="icon-512.png" alt="">calmmind</span><button class="sos" id="sos">📞 Urgent help</button></div>
  <nav id="nav" hidden></nav>
 </header>
 <main id="app">Loading…</main>
@@ -182,13 +188,16 @@ async function profile(){
  btn('Delete my account',removeAccount).style.cssText='display:block;margin-top:30px;color:#ff8a80';
 }
 
-function privacy(){
- screen('Privacy Policy');
- ['Calm Mind is run by Oyegbesan Oluwatoyin, for adults 18 and older. It is peer support, not medical care.',
- 'Google Firebase stores your email, username, profile, posts, comments, likes, friends, chat messages, block list and reports. It also stores photos, statuses, voice notes, social handles and online status. Mood, journal and goals stay in this browser. Translated text goes to MyMemory; verses come from bible-api.com and alquran.cloud; fonts or scripts may come from Google. GitHub delivers the app and receives technical data such as your IP address.',
- 'Signed-in users can see profiles, posts and comments. Chats are for friends. The founder reviews reports and can technically access stored data.',
- 'We do not sell your data. To see, correct or delete your data or account, email oyegbesanoluwatoyin1@gmail.com.'].forEach(t=>el('p',t));
- btn('Back',()=>user?profile():login());
+function privacy(){location.href='privacy.html'}
+function welcome(){
+ nav.hidden=true;screen();
+ const h=el('div','',app,{className:'hero'});
+ el('img','',h,{src:'icon-512.png',alt:''});
+ el('h2','A calmer space for your mind',h);
+ el('p','Check in with your mood, breathe, write, and connect with people who understand.',h);
+ el('p','For adults 18+. Peer support, not medical care. In an emergency, call 112.',h,{className:'dim'});
+ btn('Get started',()=>{localStorage.setItem('welcomed','1');login(true)},h,'main');
+ btn('I already have an account',()=>{localStorage.setItem('welcomed','1');login()},h);
 }
 
 const blockDocs=async()=>(await getDocs(query(collection(db,'blocks'),where('users','array-contains',user.uid)))).docs;
@@ -391,7 +400,9 @@ async function rename(){
 async function dashboard(){
  screen('Founder dashboard');btn('← Back',profile);
  const [u,p,r]=await Promise.all(['users','posts','reports'].map(k=>getDocs(collection(db,k))));
- el('p','Profiles: '+u.size+' · Posts: '+p.size+' · Reports: '+r.size);
+ const st=el('div','',app,{className:'stats'});
+ [['Members',u.size],['Posts',p.size],['Reports',r.size]].forEach(([n,v])=>{const c=el('div','',st);el('b',v,c);el('span',n,c)});
+ el('h3',r.size?'Reports to review':'No reports waiting 🌿');
  r.forEach(d=>{const x=d.data(),c=el('div','',app,{className:'card'});el('p',x.text,c);
   if(!/^(Chat|Comment): /.test(x.text))btn('Delete post',async()=>{if(confirm('Delete this post?')){await deleteDoc(doc(db,'posts',x.postId));await deleteDoc(d.ref);dashboard()}},c);
   btn('Dismiss',async()=>{await deleteDoc(d.ref);dashboard()},c);
@@ -408,7 +419,7 @@ document.getElementById('sos').onclick=()=>{
 async function start(u){
  if(signing)return;
  user=u;
- if(!u)return login();
+ if(!u)return localStorage.getItem('welcomed')?login():welcome();
  founders=(await getDocs(collection(db,'admins'))).docs.map(d=>d.id);boss=founders.includes(u.uid);photos={};
  for(const k of ['moods','notes','goals']){const old=localStorage.getItem(k);if(old){if(!localStorage.getItem(k+'_'+u.uid))localStorage.setItem(k+'_'+u.uid,old);localStorage.removeItem(k)}}
  beat();
