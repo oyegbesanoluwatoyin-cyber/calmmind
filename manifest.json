@@ -1,11 +1,16 @@
 {
+ "id": "/calmmind/",
  "name": "Calm Mind",
  "short_name": "Calm Mind",
- "start_url": "./",
+ "description": "Track your mood, breathe, journal and connect with peer support. For adults 18 and older.",
+ "start_url": "/calmmind/",
+ "scope": "/calmmind/",
  "display": "standalone",
- "background_color": "#1a1a1a",
- "theme_color": "#1a1a1a",
+ "orientation": "portrait",
+ "background_color": "#000000",
+ "theme_color": "#000000",
+ "categories": ["health", "lifestyle", "social"],
  "icons": [
-  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  {"src": "/calmmind/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
  ]
 }
