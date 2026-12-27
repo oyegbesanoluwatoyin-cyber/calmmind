@@ -99,7 +99,10 @@ async function feed(){
  const anon=el('input','',el('label','Hide my name '),{type:'checkbox'});anon.style.width='auto';
  btn('Post',async()=>{
   if(!box.value.trim())return;
-  await addDoc(collection(db,'posts'),{uid:user.uid,name:anon.checked?'Anonymous':user.displayName,text:box.value.trim(),at:serverTimestamp()});
+  const text=box.value.trim(),ref=doc(collection(db,'posts')),w=writeBatch(db);
+  if(anon.checked){w.set(ref,{name:'Anonymous',text,at:serverTimestamp()});w.set(doc(db,'owners',ref.id),{uid:user.uid})}
+  else w.set(ref,{uid:user.uid,name:user.displayName,text,at:serverTimestamp()});
+  await w.commit();
   feed();
  },app,'main');
  stories(el('div'));
@@ -121,20 +124,21 @@ async function card(id,p,c){
  if(!anonymous){head.onclick=()=>view(p.uid);photo(p.uid).then(src=>{if(src)c.prepend(pic(src,40))})}
  el('p',p.text,c);
  btn('🌐 Translate',()=>translate(p.text,c),c);
- const mine=p.uid===user.uid,liked=likes.docs.some(d=>d.id===user.uid);
+ const mine=p.uid===user.uid||hidden.has(id),liked=likes.docs.some(d=>d.id===user.uid);
  const again=()=>card(id,p,c);
- const report=text=>addDoc(collection(db,'reports'),{by:user.uid,postId:id,text,at:serverTimestamp()}).then(()=>alert('Reported'));
+ const report=(text,target=p.uid||'')=>addDoc(collection(db,'reports'),{by:user.uid,postId:id,target,text,at:serverTimestamp()}).then(()=>alert('Reported'));
  btn((liked?'❤️ ':'🤍 ')+likes.size,async()=>{
   const r=doc(db,'posts',id,'likes',user.uid);
   await (liked?deleteDoc(r):setDoc(r,{on:true}));again();
  },c);
- if(mine||boss)btn('Delete',async()=>{if(confirm('Delete this post?')){await deleteDoc(doc(db,'posts',id));c.remove()}},c);
+ if(mine||boss)btn('Delete',async()=>{if(confirm('Delete this post?')){await removePost(id);c.remove()}},c);
+ btn('↗ Share',async()=>{const text=p.text+'\n'+location.origin+location.pathname;if(navigator.share)await navigator.share({text}).catch(()=>{});else{await navigator.clipboard.writeText(text);alert('Copied')}},c);
  if(!mine)btn('Report',()=>report(p.text),c);
  if(!mine&&p.name!=='Anonymous')btn('🚫 Block',async()=>{if(await block(p.uid,p.name))feed()},c);
  comments.docs.sort((a,b)=>(a.data().at?.seconds||0)-(b.data().at?.seconds||0)).forEach(d=>{
   const x=d.data(),row=el('p',x.name+': '+x.text+' ',c,{className:'dim'});
   if(x.uid===user.uid||boss)btn('✕',async()=>{await deleteDoc(d.ref);again()},row);
-  else btn('⚑',()=>report('Comment: '+x.text),row);
+  else btn('⚑',()=>report('Comment: '+x.text,x.uid),row);
  });
  const input=field('Write a kind comment','text',c);input.maxLength=500;
  btn('Comment',async()=>{
@@ -262,7 +266,7 @@ function chat(id,other,name){
    const row=el('p',(mine?'You: ':name+': ')+m.text+' ',list,{className:'card'});
    if(m.audio)el('audio','',row,{controls:true,src:m.audio});
    if(!mine&&!m.audio)btn('🌐',()=>translate(m.text,row),row);
-   if(!mine)btn('⚑',async()=>{await addDoc(collection(db,'reports'),{by:user.uid,postId:id,text:'Chat: '+m.text,at:serverTimestamp()});alert('Reported')},row);
+   if(!mine)btn('⚑',async()=>{await addDoc(collection(db,'reports'),{by:user.uid,postId:id,target:other,text:'Chat: '+m.text,at:serverTimestamp()});alert('Reported')},row);
   });
   scrollTo(0,document.body.scrollHeight);
  },e=>alert(e.code));
@@ -277,7 +281,7 @@ async function removeAccount(){
  const wipe=async q=>{for(const d of (await getDocs(q)).docs)await deleteDoc(d.ref)};
  for(const p of (await getDocs(collection(db,'posts'))).docs){
   const sub=k=>collection(db,'posts',p.id,k);
-  if(p.data().uid===id){await wipe(sub('likes'));await wipe(sub('comments'));await deleteDoc(p.ref)}
+  if(p.data().uid===id||hidden.has(p.id)){await wipe(sub('likes'));await wipe(sub('comments'));await removePost(p.id)}
   else{await wipe(query(sub('comments'),where('uid','==',id)));await deleteDoc(doc(db,'posts',p.id,'likes',id))}
  }
  for(const f of (await getDocs(query(collection(db,'friends'),where('users','array-contains',id)))).docs){
@@ -351,7 +355,7 @@ async function stories(box){
    if(x.img)el('img','',app,{src:x.img}).style.maxWidth='100%';
    el('p',x.text);
    if(d.id===user.uid||boss)btn('Delete status',async()=>{await deleteDoc(d.ref);feed()});
-   if(d.id!==user.uid)btn('Report',async()=>{await addDoc(collection(db,'reports'),{by:user.uid,postId:d.id,text:'Comment: status: '+x.text,at:serverTimestamp()});alert('Reported')});
+   if(d.id!==user.uid)btn('Report',async()=>{await addDoc(collection(db,'reports'),{by:user.uid,postId:d.id,target:d.id,text:'Comment: status: '+x.text,at:serverTimestamp()});alert('Reported')});
   },box);
  });
 }
@@ -404,9 +408,62 @@ async function dashboard(){
  [['Members',u.size],['Posts',p.size],['Reports',r.size]].forEach(([n,v])=>{const c=el('div','',st);el('b',v,c);el('span',n,c)});
  el('h3',r.size?'Reports to review':'No reports waiting 🌿');
  r.forEach(d=>{const x=d.data(),c=el('div','',app,{className:'card'});el('p',x.text,c);
-  if(!/^(Chat|Comment): /.test(x.text))btn('Delete post',async()=>{if(confirm('Delete this post?')){await deleteDoc(doc(db,'posts',x.postId));await deleteDoc(d.ref);dashboard()}},c);
+  if(!/^(Chat|Comment): /.test(x.text))btn('Delete post',async()=>{if(confirm('Delete this post?')){await removePost(x.postId);await deleteDoc(d.ref);dashboard()}},c);
+  btn('⛔ Suspend user',async()=>{
+   const id=x.target||(await getDoc(doc(db,'owners',x.postId))).data()?.uid;
+   if(!id||founders.includes(id))return alert('Cannot suspend this user');
+   if(confirm('Suspend this user from posting and messaging?')){await setDoc(doc(db,'bans',id),{at:serverTimestamp(),reason:x.text.slice(0,100)});dashboard()}
+  },c);
   btn('Dismiss',async()=>{await deleteDoc(d.ref);dashboard()},c);
  });
+ el('h3','Suspended users');
+ (await getDocs(collection(db,'bans'))).forEach(d=>btn('Unsuspend (was: '+d.data().reason+')',async()=>{await deleteDoc(d.ref);dashboard()}).style.display='block');
+}
+
+let offs=[],hidden=new Set();
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+async function removePost(id){await deleteDoc(doc(db,'posts',id));if(hidden.has(id)||boss)await deleteDoc(doc(db,'owners',id)).catch(()=>{})}
+function watchAlerts(){
+ const uid=user.uid,first=!localStorage.getItem('alerts_'+uid),ready=Date.now()+6000,mine=new Set();
+ const add=(key,text)=>{
+  const a=JSON.parse(localStorage.getItem('alerts_'+uid)||'{"seen":{},"list":[],"new":0}');
+  if(a.seen[key])return;a.seen[key]=1;
+  if(!first||Date.now()>ready){
+   a.list=[text,...a.list].slice(0,40);a.new++;
+   if(window.Notification?.permission==='granted')navigator.serviceWorker.ready.then(r=>r.showNotification('Calm Mind',{body:text,icon:'icon-512.png'}));
+  }
+  localStorage.setItem('alerts_'+uid,JSON.stringify(a));badge();
+ };
+ const watch=(q,fn)=>offs.push(onSnapshot(q,s=>s.docChanges().forEach(c=>c.type!=='removed'&&fn(c.doc)),()=>{}));
+ const post=id=>{if(mine.has(id))return;mine.add(id);
+  watch(collection(db,'posts',id,'likes'),l=>l.id!==uid&&add('l'+id+l.id,'Someone liked your post'));
+  watch(collection(db,'posts',id,'comments'),c=>c.data().uid!==uid&&add('c'+c.id,c.data().name+' commented on your post'));
+ };
+ watch(query(collection(db,'posts'),where('uid','==',uid)),d=>post(d.id));
+ watch(query(collection(db,'owners'),where('uid','==',uid)),d=>{hidden.add(d.id);post(d.id)});
+ const chats=new Set();
+ watch(query(collection(db,'friends'),where('users','array-contains',uid)),d=>{
+  const f=d.data(),name=f.names[f.users.find(i=>i!==uid)];
+  if(f.status==='pending'&&f.to===uid)add('f'+d.id,name+' sent you a friend request');
+  if(f.status==='accepted'&&!chats.has(d.id)){chats.add(d.id);
+   watch(query(collection(db,'friends',d.id,'messages'),orderBy('at','desc'),limit(1)),m=>m.data().from!==uid&&add('m'+m.id,'New message from '+name));
+  }
+ });
+ watch(query(collection(db,'posts'),orderBy('at','desc'),limit(5)),d=>d.data().uid!==uid&&!hidden.has(d.id)&&add('p'+d.id,d.data().name+' shared a post'));
+ badge();
+}
+function badge(){
+ const b=nav.children[2];if(!b)return;
+ const n=JSON.parse(localStorage.getItem('alerts_'+user.uid)||'{}').new||0;
+ b.textContent='🔔'+(n||'');
+}
+function alerts(){
+ screen('Notifications');
+ const a=JSON.parse(localStorage.getItem('alerts_'+user.uid)||'{"seen":{},"list":[],"new":0}');
+ a.new=0;localStorage.setItem('alerts_'+user.uid,JSON.stringify(a));badge();
+ if(window.Notification&&Notification.permission!=='granted')btn('Turn on phone notifications',async()=>{await Notification.requestPermission();alerts()},app,'main');
+ if(!a.list.length)el('p','Nothing new yet',app,{className:'dim'});
+ a.list.forEach(t=>el('p',t,app,{className:'card'}));
 }
 
 document.getElementById('sos').onclick=()=>{
@@ -419,12 +476,19 @@ document.getElementById('sos').onclick=()=>{
 async function start(u){
  if(signing)return;
  user=u;
+ offs.forEach(f=>f());offs=[];hidden=new Set();
  if(!u)return localStorage.getItem('welcomed')?login():welcome();
  founders=(await getDocs(collection(db,'admins'))).docs.map(d=>d.id);boss=founders.includes(u.uid);photos={};
  for(const k of ['moods','notes','goals']){const old=localStorage.getItem(k);if(old){if(!localStorage.getItem(k+'_'+u.uid))localStorage.setItem(k+'_'+u.uid,old);localStorage.removeItem(k)}}
  beat();
+ (await getDocs(query(collection(db,'owners'),where('uid','==',u.uid)))).forEach(d=>hidden.add(d.id));
+ const nameRef=doc(db,'usernames',(u.displayName||'member').toLowerCase()),n=await getDoc(nameRef);
+ if(!n.exists())await setDoc(nameRef,{uid:u.uid}).catch(()=>{});
+ else if(n.data().uid!==u.uid)alert('Your username belongs to another account. Change it in your profile before posting.');
+ if((await getDoc(doc(db,'bans',u.uid))).exists())alert('Your account is suspended. You cannot post or send messages. Email oyegbesanoluwatoyin1@gmail.com to appeal.');
+ watchAlerts();
  nav.hidden=false;nav.textContent='';
- [['🏠',feed],['👥',friends],['🌿',wellness],['📓',journal],['👤',profile]].forEach(([icon,fn],i)=>{
+ [['🏠',feed],['👥',friends],['🔔',alerts],['🌿',wellness],['📓',journal],['👤',profile]].forEach(([icon,fn],i)=>{
   const b=btn(icon,()=>{[...nav.children].forEach(x=>x.classList.toggle('on',x===b));return fn()},nav);
   if(!i)b.click();
  });
