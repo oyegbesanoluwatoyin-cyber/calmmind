@@ -80,7 +80,8 @@ function login(isNew=false){
    const c=await createUserWithEmailAndPassword(auth,em.value.trim(),pw.value);
    await updateProfile(c.user,{displayName:name});
    await setDoc(ref,{uid:c.user.uid});
-   await setDoc(doc(db,'users',c.user.uid),{username:name,name,bio:'',emoji:'🙂'});
+   await setDoc(doc(db,'users',c.user.uid),{username:name,emoji:'🙂'});
+   await setDoc(doc(db,'profileNames',c.user.uid),{name});
   }finally{signing=false}
   start(auth.currentUser);
  },app,'main');
@@ -112,7 +113,7 @@ async function feed(){
   getDocs(query(collection(db,'blocks'),where('users','array-contains',user.uid)))
  ]);
  const hide=new Set(blocks.docs.flatMap(d=>d.data().users).filter(i=>i!==user.uid));
- list.textContent='';
+ shut=hide;list.textContent='';
  for(const d of posts.docs)if(!hide.has(d.data().uid))card(d.id,d.data(),el('div','',list,{className:'card'}));
 }
 
@@ -136,6 +137,7 @@ async function card(id,p,c){
  if(!mine)btn('Report',()=>report(p.text),c);
  if(!mine&&p.name!=='Anonymous')btn('🚫 Block',async()=>{if(await block(p.uid,p.name))feed()},c);
  comments.docs.sort((a,b)=>(a.data().at?.seconds||0)-(b.data().at?.seconds||0)).forEach(d=>{
+  if(shut.has(d.data().uid))return;
   const x=d.data(),row=el('p',x.name+': '+x.text+' ',c,{className:'dim'});
   if(x.uid===user.uid||boss)btn('✕',async()=>{await deleteDoc(d.ref);again()},row);
   else btn('⚑',()=>report('Comment: '+x.text,x.uid),row);
@@ -174,11 +176,19 @@ function journal(){
 async function profile(){
  screen();el('h2','@'+user.displayName,app,{className:boss?'founder':''});
  const x=(await getDoc(doc(db,'users',user.uid))).data()||{};
+ const mine=async c=>(await getDoc(doc(db,c,user.uid))).data()||{};
  const name=field('Your name'),bio=el('textarea','',app,{placeholder:'Short bio',maxLength:200});
- name.value=x.name||'';bio.value=x.bio||'';
- btn('Save profile',async()=>{await setDoc(doc(db,'users',user.uid),{username:user.displayName,name:name.value,bio:bio.value,emoji:x.emoji||'🙂'});alert('Saved')},app,'main');
+ name.value=(await mine('profileNames')).name||'';bio.value=(await mine('profileBios')).bio||'';
+ btn('Save profile',async()=>{await setDoc(doc(db,'users',user.uid),{username:user.displayName,emoji:x.emoji||'🙂'});await setDoc(doc(db,'profileNames',user.uid),{name:name.value.slice(0,50)});await setDoc(doc(db,'profileBios',user.uid),{bio:bio.value});alert('Saved')},app,'main');
+ el('h3','Privacy');
+ const now={profile:'everyone',bio:'private',social:'private',online:'hidden',...await mine('profileSettings')};
+ const both=[['everyone','Everyone'],['friends','Friends only']],three=[...both,['private','Only me']];
+ const picks=[['profile','Who sees my profile',both],['bio','Who sees my bio',three],['social','Who sees my social handles',three],['online','Friends see when I am online',[['hidden','Hidden'],['visible','Visible']]]].map(([k,label,opts])=>{
+  const sel=el('select','',el('p',label+' '),{});opts.forEach(([v,t])=>el('option',t,sel,{value:v}));sel.value=now[k];sel.style.cssText='background:#161616;color:#eee;padding:8px';return [k,sel];
+ });
+ btn('Save privacy',async()=>{await setDoc(doc(db,'profileSettings',user.uid),Object.fromEntries(picks.map(([k,v])=>[k,v.value])));alert('Privacy saved')},app,'main');
  const socials=(await getDoc(doc(db,'socials',user.uid))).data()||{};
- el('p','Social handles (friends only)');
+ el('p','Social handles');
  const links=['Instagram','TikTok','X','WhatsApp'].map(k=>{const i=field(k);i.value=socials[k]||'';return [k,i]});
  btn('Save handles',async()=>{await setDoc(doc(db,'socials',user.uid),Object.fromEntries(links.map(([k,i])=>[k,i.value.trim()])));alert('Saved')});
  btn('📷 Change photo',()=>pick(240,async data=>{try{await setDoc(doc(db,'photos',user.uid),{data});photos={};profile()}catch(e){alert(e.code)}}));
@@ -291,7 +301,7 @@ async function removeAccount(){
  for(const d of await blockDocs())if(d.data().by===id)await deleteDoc(d.ref);
  const n=await getDoc(doc(db,'usernames',(u.displayName||'-').toLowerCase()));
  if(n.data()?.uid===id)await deleteDoc(n.ref);
- for(const c of ['users','socials','status','photos','stories'])await deleteDoc(doc(db,c,id));
+ for(const c of ['users','profileNames','profileBios','profileSettings','socials','status','photos','stories'])await deleteDoc(doc(db,c,id));
  ['moods','notes','goals'].forEach(k=>localStorage.removeItem(k+'_'+id));
  await deleteUser(u);
  alert('Your account has been deleted.');
@@ -334,12 +344,13 @@ async function record(id){
 }
 async function view(id){
  screen();btn('← Back',feed);
- const x=(await getDoc(doc(db,'users',id))).data()||{};
+ const get=c=>getDoc(doc(db,c,id)).then(d=>d.data()||{}).catch(()=>null);
+ const [x,n,b,h]=await Promise.all(['users','profileNames','profileBios','socials'].map(get));
  photo(id).then(src=>{if(src){const i=pic(src,90);app.prepend(i);if(boss)btn('Remove photo',async()=>{await deleteDoc(doc(db,'photos',id));photos={};i.remove()})}});
- el('h2',x.name||x.username||'Member',app,{className:founders.includes(id)?'founder':''});
- el('p','@'+(x.username||''));el('p',x.bio||'No bio yet');
- const h=await getDoc(doc(db,'socials',id)).catch(()=>null);
- if(!h)el('p','🔒 Social handles: friends only');else Object.entries(h.data()||{}).forEach(([k,v])=>v&&el('p',k+': '+v));
+ el('h2',n?.name||x?.username||'Member',app,{className:founders.includes(id)?'founder':''});
+ el('p','@'+(x?.username||''));
+ el('p',b?b.bio||'No bio yet':'🔒 Bio is not shared with you');
+ if(!h)el('p','🔒 Social handles are not shared with you');else Object.entries(h).forEach(([k,v])=>v&&el('p',k+': '+v));
 }
 async function stories(box){
  btn('＋ Add 24-hour status',async()=>{
@@ -420,7 +431,7 @@ async function dashboard(){
  (await getDocs(collection(db,'bans'))).forEach(d=>btn('Unsuspend (was: '+d.data().reason+')',async()=>{await deleteDoc(d.ref);dashboard()}).style.display='block');
 }
 
-let offs=[],hidden=new Set();
+let offs=[],hidden=new Set(),shut=new Set();
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 async function removePost(id){await deleteDoc(doc(db,'posts',id));if(hidden.has(id)||boss)await deleteDoc(doc(db,'owners',id)).catch(()=>{})}
 function watchAlerts(){
@@ -481,6 +492,13 @@ async function start(u){
  founders=(await getDocs(collection(db,'admins'))).docs.map(d=>d.id);boss=founders.includes(u.uid);photos={};
  for(const k of ['moods','notes','goals']){const old=localStorage.getItem(k);if(old){if(!localStorage.getItem(k+'_'+u.uid))localStorage.setItem(k+'_'+u.uid,old);localStorage.removeItem(k)}}
  beat();
+ try{
+  const ref=doc(db,'users',u.uid),old=(await getDoc(ref)).data();
+  if(old&&('name' in old||'bio' in old)){
+   for(const [c,k] of [['profileNames','name'],['profileBios','bio']]){const r=doc(db,c,u.uid);if(!(await getDoc(r)).exists())await setDoc(r,{[k]:String(old[k]||'').slice(0,k==='name'?50:200)})}
+   await setDoc(ref,{username:old.username||u.displayName||'member',emoji:old.emoji||'🙂'});
+  }
+ }catch(e){console.log('profile update',e.code)}
  (await getDocs(query(collection(db,'owners'),where('uid','==',u.uid)))).forEach(d=>hidden.add(d.id));
  const nameRef=doc(db,'usernames',(u.displayName||'member').toLowerCase()),n=await getDoc(nameRef);
  if(!n.exists())await setDoc(nameRef,{uid:u.uid}).catch(()=>{});
