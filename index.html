@@ -481,7 +481,7 @@ document.getElementById('sos').onclick=()=>{
  screen('You don’t have to face this alone');
  [['Emergency: 112','112'],['Safe Place Nigeria: 0800 800 2000','08008002000'],['SURPIN: 0800 078 7746','08000787746']].forEach(([t,n])=>el('a','📞 '+t,app,{href:'tel:'+n}));
  el('p','Outside Nigeria, call your local emergency number.');
- btn('Back',()=>user?feed():login());
+ btn('Back',()=>user?(navigator.onLine?feed():wellness()):login());
 };
 
 async function start(u){
@@ -489,6 +489,13 @@ async function start(u){
  user=u;
  offs.forEach(f=>f());offs=[];hidden=new Set();
  if(!u)return localStorage.getItem('welcomed')?login():welcome();
+ if(!navigator.onLine){
+  nav.hidden=false;nav.textContent='';
+  [['🌿',wellness],['📓',journal]].forEach(([i,f])=>btn(i,f,nav));
+  addEventListener('online',()=>location.reload(),{once:true});
+  wellness();app.prepend(Object.assign(document.createElement('p'),{textContent:'You are offline. Breathing, mood, journal and goals still work.'}));
+  return;
+ }
  founders=(await getDocs(collection(db,'admins'))).docs.map(d=>d.id);boss=founders.includes(u.uid);photos={};
  for(const k of ['moods','notes','goals']){const old=localStorage.getItem(k);if(old){if(!localStorage.getItem(k+'_'+u.uid))localStorage.setItem(k+'_'+u.uid,old);localStorage.removeItem(k)}}
  beat();
